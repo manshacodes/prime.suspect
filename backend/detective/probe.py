@@ -74,8 +74,6 @@ class Probe:
         while time.monotonic() - started < timeout:
             await asyncio.sleep(1)
             if any(s.saved and s.at > started for s in self.sent):
-                # Stop the old alarm now, or it opens a second case for the outage just fixed.
-                self.broken_since = None
                 return True
         return False
 
