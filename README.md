@@ -55,7 +55,9 @@ uses a fact nobody checked, or is missing a clue the AI asked for.
 ## How Tavily is used
 
 `backend/detective/search.py` searches for the public error behind an outage, such as Redis
-running out of memory. The results go to the detective as evidence and appear in the case with links.
+running out of memory. It searches the official
+Redis or PostgreSQL docs and the open web at the same time, and lists good official matches first.
+The results go to the detective as evidence and appear in the case with links.
 
 A log line is never sent. It can only select one of a few fixed searches, so private text
 cannot leak. The wrong-queue fault has no public error, so no search runs there.

@@ -53,20 +53,34 @@ def test_bad_nebius_answers_become_a_clear_problem(monkeypatch, content, status)
         asyncio.run(go())
 
 
-def test_tavily_request(monkeypatch):
+def test_tavily_puts_good_official_pages_first(monkeypatch):
     monkeypatch.setenv("TAVILY_API_KEY", "test-key")
     seen = []
 
+    def page(title, url, score=0.9):
+        return {"title": title, "url": url, "score": score, "content": "x" * 900}
+
     def handler(request):
         seen.append(request)
+        if "include_domains" in json.loads(request.content):
+            return httpx.Response(200, json={"results": [
+                page("Docs", "https://redis.io/docs/oom"),
+                page("Same page", "https://redis.io/docs/oom#fix"),
+                page("Raw file", "https://redis.io/docs/oom.json"),
+                page("Off topic", "https://redis.io/docs/other", score=0.4),
+            ]})
         return httpx.Response(200, json={"results": [
-            {"title": "Docs", "url": "https://redis.io/docs", "content": "x" * 900},
-            {"title": "Odd", "url": "javascript:alert(1)", "content": ""},
+            page("Blog", "https://blog.example/oom"), page("Odd", "javascript:alert(1)"),
         ]})
 
     real = httpx.AsyncClient
     monkeypatch.setattr(search.httpx, "AsyncClient", lambda **k: real(transport=httpx.MockTransport(handler)))
     found = asyncio.run(search.search("Redis OOM"))
-    assert str(seen[0].url) == "https://api.tavily.com/search"
-    assert seen[0].headers["authorization"] == "Bearer test-key"
-    assert [r["title"] for r in found["results"]] == ["Docs"] and len(found["results"][0]["content"]) == 700
+    assert len(seen) == 2 and {str(r.url) for r in seen} == {"https://api.tavily.com/search"}
+    assert all(r.headers["authorization"] == "Bearer test-key" for r in seen)
+    assert [(r["title"], r["official"]) for r in found["results"]] == [("Docs", True), ("Blog", False)]
+    assert len(found["results"][0]["content"]) == 700
+
+
+def test_every_public_error_has_official_docs():
+    assert all(q.split()[0] in search.OFFICIAL_DOCS for q in search.PUBLIC_ERRORS.values())
