@@ -141,6 +141,22 @@ function CaseFile({ c, all, busy, act }: {
         </>
       )}
 
+      {!!c.clues?.length && (
+        <section>
+          <h2>What the logs claim {mock && <mark>mock reading, real checks</mark>}</h2>
+          <p>A log line alone cannot convict anyone. Each claim is compared with a real check.</p>
+          <ul className="clues">
+            {c.clues.map((clue, i) => (
+              <li key={i} className={clue.stamp === "does not match" ? "false-clue" : ""}>
+                <q>{clue.quote}</q><br />
+                <b>{{ matches: "Matches the facts", "does not match": "Doesn't match the facts", "not checked": "Not checked" }[clue.stamp]}</b>
+                {clue.stamp !== "not checked" && ` (${all.facts[clue.tested_by]}: ${yes(factNow(c, clue.tested_by))})`}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {c.sceptic && (
         <section>
           <h2>The sceptic {c.sceptic.holds ? "could not break it" : "objects"} {mock && <mark>mock</mark>}</h2>
@@ -151,7 +167,7 @@ function CaseFile({ c, all, busy, act }: {
       {c.search && (
         <section>
           <h2>Web search by Tavily</h2>
-          <p>Searched for: <q>{c.search.query}</q></p>
+          <p>{c.search.problem ? "Would search for" : "Searched for"}: <q>{c.search.query}</q></p>
           {c.search.problem && <p>{c.search.problem}</p>}
           <ul>{c.search.results.map((r) => <li key={r.url}><a href={r.url} target="_blank" rel="noreferrer">{r.title}</a></li>)}</ul>
         </section>

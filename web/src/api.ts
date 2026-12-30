@@ -16,6 +16,7 @@ export type Suspect = {
   evidence_against: string[];
   settled_by: string[];
 };
+export type Clue = { quote: string; says: string; tested_by: string; stamp: "matches" | "does not match" | "not checked" };
 export type Compared = { fact: string; meaning: string; expected: boolean; seen: boolean | null };
 export type Verdict = { cause: string; fix: string; proof: string[]; saved_check?: number };
 export type Case = {
@@ -29,6 +30,7 @@ export type Case = {
   timeline: { at: string; kind: string; text: string; role?: string }[];
   results: Record<string, CheckResult>;
   suspects: Suspect[];
+  clues?: Clue[];
   missing: string[];
   verdict: Verdict | null;
   sceptic: { holds: boolean; strongest_objection: string; other_explanation: string } | null;
@@ -60,7 +62,7 @@ export type Judge = {
   broken: boolean;
   clues_hidden: boolean;
   seal: string | null;
-  revealed: { label: string; text: string } | null;
+  revealed: { label: string; fake_clue: string | null; text: string } | null;
 };
 export type Show = {
   midnight_at: string;

@@ -28,6 +28,12 @@ FAULTS = {
         "config": {"worker_queue": "wishes-live"},
     },
 }
+# A fake log line that blames an innocent part. Nothing is wrong with that part.
+FAKE_CLUES = {
+    "clock": ("web", "clock failed: show time is 5h30m ahead of its source"),
+    "database": ("worker", "could not save wish: database has no free connections"),
+    "worker": ("worker", "worker crashed: unhandled exception in save loop"),
+}
 HEALTHY = {
     "worker_queue": "wishes",
     "fx_frames": 50,
@@ -55,6 +61,7 @@ app = FastAPI(title="Judge", lifespan=lifespan)
 class Break(BaseModel):
     fault: Literal["redis_full", "wrong_queue", "surprise"]
     hide_clues: bool = False
+    fake_clue: Literal["none", "clock", "database", "worker"] = "none"
 
 
 class Clues(BaseModel):
@@ -90,7 +97,7 @@ async def break_show(order: Break):
     if sealed and not sealed["revealed"]:
         raise HTTPException(409, "The show already has a sealed fault. Open the envelope or reset first.")
     fault = secrets.choice(list(FAULTS)) if order.fault == "surprise" else order.fault
-    answer = {"fault": fault, "code": secrets.token_hex(16)}
+    answer = {"fault": fault, "fake_clue": order.fake_clue, "code": secrets.token_hex(16)}
     text = json.dumps(answer, sort_keys=True)
     live = (await row(db, "SELECT config FROM releases ORDER BY id DESC LIMIT 1"))["config"]
     if order.hide_clues != clues_hidden:
@@ -98,13 +105,22 @@ async def break_show(order: Break):
     sealed = {
         "seal": hashlib.sha256(text.encode()).hexdigest(),
         "revealed": False,
-        "answer": {"label": FAULTS[fault]["label"], "text": text},
+        "answer": {
+            "label": FAULTS[fault]["label"],
+            "fake_clue": FAKE_CLUES[order.fake_clue][1] if order.fake_clue != "none" else None,
+            "text": text,
+        },
     }
     # Same title and the same harmless banner change every time, so the release
     # note alone gives nothing away.
     await release(
         "Midnight release", live | {"banner": "Almost midnight. Make a wish!"} | FAULTS[fault]["config"]
     )
+    if order.fake_clue != "none":
+        await rows(
+            db, "INSERT INTO app_logs (service, level, message) VALUES (%s, 'error', %s)",
+            *FAKE_CLUES[order.fake_clue],
+        )
     return await status()
 
 

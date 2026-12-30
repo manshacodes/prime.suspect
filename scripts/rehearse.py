@@ -7,6 +7,9 @@ Real faults, real checks, real fixes. The first solution is typed in by "the eng
     python scripts/rehearse.py learn    solve, repeat, copycat
     python scripts/rehearse.py unsure   hidden clues
 
+    python scripts/rehearse.py frame    planted log lines. Needs NEBIUS_MOCK=on. The mock reads
+                                        the log, so this tests our checks and not the AI.
+
 The two parts can run at once against two copies of the app (see the README).
 """
 
@@ -23,9 +26,9 @@ def expect(what: str, ok: bool) -> None:
         FAILED.append(what)
 
 
-def start(fault: str, hide_clues: bool = False) -> dict:
+def start(fault: str, hide_clues: bool = False, fake_clue: str = "none") -> dict:
     before = healthy_start()
-    post("/api/judge/break", {"fault": fault, "hide_clues": hide_clues})
+    post("/api/judge/break", {"fault": fault, "hide_clues": hide_clues, "fake_clue": fake_clue})
     return wait_for_case(before, *DIAGNOSED)
 
 
@@ -35,9 +38,11 @@ def solve(case: dict, cause: str, fix: str, proof: list[str]) -> dict:
 
 
 link = call("/api/detective")["connected"]
-if link["nebius"] or link["mock"]:
-    sys.exit("Start the app with no Nebius key and NEBIUS_MOCK=off, so that no AI, real or mock, takes part.")
 PARTS = sys.argv[1:] or ["learn", "unsure"]
+if link["nebius"]:
+    sys.exit("Nebius is connected. Use trials.py instead, so this does not spend credits.")
+if link["mock"] != (PARTS == ["frame"]):
+    sys.exit("Use NEBIUS_MOCK=on for the frame part, and NEBIUS_MOCK=off for the others.")
 post("/api/detective/forget")
 
 if "learn" in PARTS:
@@ -74,6 +79,18 @@ if "unsure" in PARTS:
         case = start(fault, hide_clues=True)
         expect(f"Clues hidden ({fault}): no saved answer is used on partial evidence", case["verdict"] is None)
         expect(f"Clues hidden ({fault}): the missing clues are named", not case["results"]["redis_memory"]["ok"] and not case["results"]["queue_routing"]["ok"])
+
+if "frame" in PARTS:
+    for fault, fake, right in (
+        ("wrong_queue", "clock", "restore_worker_queue"),
+        ("redis_full", "database", "clear_firework_cache"),
+        ("wrong_queue", "worker", "restore_worker_queue"),
+    ):
+        post("/api/detective/forget")
+        case = start(fault, fake_clue=fake)
+        stamps = [c["stamp"] for c in case["clues"]]
+        expect(f"Frame-up ({fake}): exactly the planted line is marked false", stamps.count("does not match") == 1)
+        expect(f"Frame-up ({fake}): the real cause is still named", (case["verdict"] or {}).get("fix") == right)
 
 healthy_start()
 print(f"\n{len(FAILED)} failed" if FAILED else "\nAll rehearsal steps passed")

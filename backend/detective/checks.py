@@ -97,6 +97,14 @@ async def send_path(t: Tools):
     return {"http_status": sent.status or "no answer"}, {"web_accepts_wishes": sent.status == 202}
 
 
+async def show_clock(t: Tools):
+    answer = await t.probe.http.get("/api/show")
+    answer.raise_for_status()
+    shown = datetime.fromisoformat(answer.json()["server_time"])
+    off_by = abs((datetime.now(timezone.utc) - shown).total_seconds())
+    return {"seconds_off": round(off_by, 1)}, {"clock_correct": off_by < 5}
+
+
 async def recent_releases(t: Tools):
     found = await rows(
         t.db, "SELECT id, created_at, title, config FROM releases ORDER BY id DESC LIMIT 4"
@@ -148,6 +156,10 @@ CHECKS = {
         Check(
             "redis_memory", "Read Redis memory use and its limit",
             {"memory_full": "Redis is at its memory limit"}, redis_memory,
+        ),
+        Check(
+            "show_clock", "Compare the show's clock with our own",
+            {"clock_correct": "the show's clock is within 5 seconds of ours"}, show_clock,
         ),
         Check(
             "database", "Check that the database answers and has free connections",

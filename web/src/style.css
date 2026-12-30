@@ -57,3 +57,6 @@ details + h2, .suspects + h2 { margin-top: 1.25rem; }
 .wishes { list-style: none; padding: 0; }
 .fireworks { position: fixed; inset: 0; pointer-events: none; }
 @media (max-width: 800px) { .columns { grid-template-columns: 1fr; } }
+.clues li { margin-bottom: 0.5rem; }
+.false-clue q { text-decoration: line-through; }
+.false-clue b { color: var(--alert); }

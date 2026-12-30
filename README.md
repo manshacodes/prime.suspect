@@ -19,7 +19,9 @@ start from nothing every time is slow and costs money.
 4. If the symptom is the same but the facts differ, it is a **copycat**. The old fix is
    refused and the AI is called, for at most 5 calls.
 5. If the proof is too thin, it says **"not sure yet"** and names what is missing.
-6. Nothing changes until a person approves. The case is solved only when a new test wish
+6. A judge can also plant a **fake log line** to frame an innocent part. A log alone cannot convict:
+   every claim is compared with a real check, and a false one is stamped "Doesn't match the facts".
+7. Nothing changes until a person approves. The case is solved only when a new test wish
    really reaches the database.
 
 ## Run it
@@ -88,7 +90,7 @@ cd backend && pip install -r requirements-dev.txt && python -m pytest
 These test our own rules with a scripted stand-in for the AI. Two scripts use the running app:
 
 - `NEBIUS_MOCK=off docker compose up -d`, then `python scripts/rehearse.py`, breaks and fixes the show
-  for real, with no AI and no keys.
+  for real, with no AI and no keys. With the mock on, `rehearse.py frame` tests planted log lines.
 - `python scripts/trials.py --runs 9` scores the real AI on hidden faults. **It has not been run yet**,
   because Nebius access is still pending. There is no accuracy score to report until then.
 
@@ -96,12 +98,13 @@ These test our own rules with a scripted stand-in for the AI. Two scripts use th
 
 - One solved case is little evidence for a permanent check. We reduce the risk by saving only facts
   that changed after the fix, and by retiring a check if its fix ever fails.
-- There are two faults and eight checks. It would need checks written for any other system.
+- There are two faults and nine checks. It would need checks written for any other system.
 - The judge page has no login, so do not put it on the public internet as it is.
 - The passwords in the config files are for this demo only.
 
 ## Earlier work
 
 Datadog, Grafana and others sell AI incident helpers. Solving once and then running without AI was
-explored by [Microsoft's Azure Networking team](https://arxiv.org/abs/2607.07052). Our own additions
-are the live judge challenge and showing exactly which fact exposes a copycat.
+explored by [Microsoft's Azure Networking team](https://arxiv.org/abs/2607.07052). That planted
+logs can fool AI tools is also [known research](https://arxiv.org/abs/2508.06394). Our own additions
+are the live judge challenge and showing exactly which fact exposes a copycat or a fake clue.

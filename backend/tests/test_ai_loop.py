@@ -16,6 +16,7 @@ READINGS = {
     "queue_routing": {"queue_names_match": False},
     "redis_memory": {"memory_full": False},
     "database": {"database_answers": True, "connections_exhausted": False, "database_read_only": False},
+    "show_clock": {"clock_correct": True},
     "app_logs": {}, "recent_releases": {},
 }
 
@@ -40,9 +41,9 @@ class ScriptedAI:
         return answer, {"role": role, "model": "scripted-test", "seconds": 0, "tokens": 0}
 
 
-def turn(decided=False, checks=(), proof=(), fix="none"):
+def turn(decided=False, checks=(), proof=(), fix="none", clues=()):
     return {
-        "suspects": [], "next_checks": list(checks), "thinking_note": "test",
+        "suspects": [], "clues": list(clues), "next_checks": list(checks), "thinking_note": "test",
         "verdict": {"decided": decided, "cause": "Wrong queue", "fix": fix,
                     "proof": list(proof), "still_missing": []},
     }
@@ -63,7 +64,7 @@ def investigate(monkeypatch, brain, saved=(), missing=()):
     monkeypatch.setattr(inv, "run_check", fake_check)
     detective = inv.Investigator(None, None, MemoryStore(saved), brain)
     detective.case = {
-        "id": 1, "state": "investigating", "timeline": [], "results": {}, "suspects": [], "missing": [],
+        "id": 1, "state": "investigating", "timeline": [], "results": {}, "suspects": [], "clues": [], "missing": [],
         "saved_tried": [], "ai_calls": [], "failed_fixes": [], "search": None, "sceptic": None,
         "verdict": None, "route": None,
     }
@@ -142,3 +143,27 @@ def test_mock_is_unsure_when_clues_are_missing(monkeypatch):
 
     case = investigate(monkeypatch, MockNebius(), missing=["redis_memory", "queue_routing"])
     assert case["state"] == "not_sure" and case["verdict"] is None
+
+
+CLOCK_CLAIM = {"quote": "clock failed", "says": "The clock is wrong",
+               "tested_by": "show_clock.clock_correct", "value_if_true": False}
+
+
+def test_a_planted_log_line_is_checked_even_if_the_ai_does_not_ask(monkeypatch):
+    brain = ScriptedAI(turn(checks=["queue_routing"], clues=[CLOCK_CLAIM]),
+                       SOLVED | {"clues": [CLOCK_CLAIM]}, doubt(True))
+    case = investigate(monkeypatch, brain)
+    assert "show_clock" in case["results"]
+    assert case["clues"][0]["stamp"] == "does not match"
+    assert case["verdict"]["fix"] == "restore_worker_queue"
+
+
+def test_a_claim_nobody_could_check_is_not_called_false(monkeypatch):
+    case = investigate(monkeypatch, ScriptedAI(turn(clues=[CLOCK_CLAIM])), missing=["show_clock"])
+    assert case["clues"][0]["stamp"] == "not checked"
+
+
+def test_an_ai_fooled_by_a_log_line_cannot_convict_on_it(monkeypatch):
+    fooled = turn(True, proof=["app_logs.clock failed"], fix="restore_worker_queue", clues=[CLOCK_CLAIM])
+    case = investigate(monkeypatch, ScriptedAI(fooled))
+    assert case["verdict"] is None and case["state"] == "not_sure"

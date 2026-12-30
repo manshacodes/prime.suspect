@@ -48,6 +48,16 @@ def clean_suspects(suspects: list[dict], facts: dict[str, bool]) -> list[dict]:
     return out
 
 
+def stamp_clues(clues: list[dict], facts: dict[str, bool]) -> list[dict]:
+    """Compare what each log line claims with what a check really saw. Code decides, not the AI."""
+    out = []
+    for clue in clues[:6]:
+        seen = facts.get(clue["tested_by"])
+        stamp = "not checked" if seen is None else "matches" if seen == clue["value_if_true"] else "does not match"
+        out.append(clue | {"stamp": stamp})
+    return out
+
+
 def signature_from(proof: list[str], broken: dict[str, bool], fixed: dict[str, bool]) -> dict[str, bool]:
     """Keep only facts that were different while broken and after the fix."""
     return {f: broken[f] for f in proof if f in broken and f in fixed and broken[f] != fixed[f]}
@@ -153,6 +163,7 @@ class Investigator:
                 for r in c["results"].values()
             ],
             "suspects_so_far": c["suspects"],
+            "log_claims_tested_so_far": c["clues"],
             "web_results_for_the_public_error": c["search"] and c["search"].get("results"),
             "fixes_that_already_failed": c["failed_fixes"],
         } | extra
@@ -181,6 +192,19 @@ class Investigator:
             self.case["search"] = {"query": error, "results": [], "problem": "The Tavily search failed."}
             await self.note("search", f"The Tavily search failed ({type(failure).__name__}).")
 
+    async def test_log_claims(self, clues: list[dict]) -> bool:
+        """Every claim a log makes gets a real check, whether or not the AI asked for it.
+        Returns True if that brought in something new."""
+        needed = {c["tested_by"].split(".")[0] for c in clues[:6] if c["tested_by"] in FACTS}
+        new = sorted(needed - set(self.case["results"]))
+        await self.check(*new)
+        known = {c["quote"] for c in self.case["clues"] if c["stamp"] == "does not match"}
+        self.case["clues"] = stamp_clues(clues, facts_of(self.case["results"]))
+        for c in self.case["clues"]:
+            if c["stamp"] == "does not match" and c["quote"] not in known:
+                await self.note("false_clue", f"A log line does not match the facts: {c['quote']}")
+        return bool(new)
+
     async def use_ai(self) -> None:
         case = self.case
         case["route"] = "ai"
@@ -194,6 +218,7 @@ class Investigator:
                 turn = await self._ask("detective", calls, feedback=feedback)
                 feedback = None
                 case["suspects"] = clean_suspects(turn["suspects"], facts_of(case["results"]))
+                tested = await self.test_log_claims(turn["clues"])
                 verdict = turn["verdict"]
                 case["missing"] = verdict["still_missing"]
                 await self.note("ai", turn["thinking_note"], role="detective")
@@ -221,7 +246,7 @@ class Investigator:
                 asked_for.update(turn["next_checks"])
                 if todo:
                     await self.check(*todo)
-                elif not feedback:
+                elif not feedback and not tested:
                     break
         except (ai.AIUnavailable, KeyError, TypeError) as error:
             reason = str(error) if isinstance(error, ai.AIUnavailable) else "Nebius sent an answer we could not read."
@@ -251,7 +276,7 @@ class Investigator:
     def look_again(self) -> None:
         self.case |= {
             "state": "investigating", "results": {}, "suspects": [], "missing": [],
-            "sceptic": None, "search": None, "verdict": None, "saved_tried": [],
+            "sceptic": None, "search": None, "verdict": None, "saved_tried": [], "clues": [],
         }
         self._start(self.investigate())
 
@@ -272,7 +297,7 @@ class Investigator:
         if saved_id := verdict.get("saved_check"):
             await self.store.retire(saved_id)
             await self.note("problem", f"Saved check {saved_id} is retired because its fix did not work.")
-        case |= {"state": "investigating", "results": {}, "suspects": [], "sceptic": None, "search": None}
+        case |= {"state": "investigating", "results": {}, "suspects": [], "clues": [], "sceptic": None, "search": None}
         await self.investigate()
 
     def _solver(self) -> str:

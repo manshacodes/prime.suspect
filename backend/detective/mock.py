@@ -25,6 +25,15 @@ SUSPECTS = {
 }
 
 
+CLAIMS = {
+    # words in a log line: (what it says, fact that tests it, value if the line is true)
+    "when used memory": ("Redis is out of memory", "redis_memory.memory_full", True),
+    "clock failed": ("The clock is wrong", "show_clock.clock_correct", False),
+    "no free connections": ("The database is out of connections", "database.connections_exhausted", True),
+    "worker crashed": ("The worker is not running", "worker_alive.worker_running", False),
+}
+
+
 class MockNebius:
     async def ask(self, role: str, evidence: dict) -> tuple[dict, dict]:
         await asyncio.sleep(1)
@@ -58,10 +67,17 @@ class MockNebius:
                 "evidence_against": ["Its check came back normal."] if status == "cleared" else [],
                 "settled_by": [] if seen is None else [fact],
             })
+        logs = next((r for r in evidence["check_results"] if r["check"] == "app_logs"), {})
+        clues = [
+            {"quote": line["message"], "says": says, "tested_by": fact, "value_if_true": value}
+            for line in logs.get("readings", {}).get("lines", [])
+            for words, (says, fact, value) in CLAIMS.items() if words in line["message"]
+        ]
         decided = guilty is not None and not unknown
         fact, fix, cause = guilty if decided else ("", "none", "")
         return {
             "suspects": suspects,
+            "clues": clues,
             "next_checks": [f.split(".")[0] for f in unknown],
             "verdict": {
                 "decided": decided, "cause": cause, "fix": fix, "proof": [fact] if decided else [],

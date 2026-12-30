@@ -2,8 +2,8 @@
 
     python scripts/trials.py --runs 10
 
-Every run starts with no saved checks. One run in three hides the best clues, and there
-the right answer is "not sure yet". All results are written out, including the wrong ones.
+Every run starts with no saved checks. One run in three plants a fake log
+line. One in three hides the best clues, and there the right answer is "not sure yet". All results are written out, including the wrong ones.
 """
 
 import argparse
@@ -28,8 +28,9 @@ for n in range(runs):
     post("/api/detective/forget")
     before = healthy_start()
     hidden = n % 3 == 2
+    fake = random.choice(["clock", "database", "worker"]) if n % 3 == 1 else "none"
     fault = random.choice(list(RIGHT_FIX))
-    post("/api/judge/break", {"fault": fault, "hide_clues": hidden})
+    post("/api/judge/break", {"fault": fault, "hide_clues": hidden, "fake_clue": fake})
     case = wait_for_case(before, *DIAGNOSED)
     named = (case["verdict"] or {}).get("fix")
     if case["state"] == "needs_person":
@@ -41,7 +42,7 @@ for n in range(runs):
     else:
         outcome = "right" if named == RIGHT_FIX[fault] else "wrong"
     results.append({
-        "fault": fault, "clues_hidden": hidden, "outcome": outcome, "fix_named": named,
+        "fault": fault, "clues_hidden": hidden, "fake_clue": fake, "outcome": outcome, "fix_named": named,
         "ai_calls": len(case["ai_calls"]), "models": sorted({c["model"] for c in case["ai_calls"]}),
         "tokens": sum(c["tokens"] or 0 for c in case["ai_calls"]), "seconds": case["diagnosis_seconds"],
     })

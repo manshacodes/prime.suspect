@@ -47,6 +47,15 @@ DETECTIVE_SCHEMA = _object(
             settled_by=FACT_LIST,
         ),
     },
+    clues={
+        "type": "array",
+        "items": _object(
+            quote={"type": "string"},
+            says={"type": "string"},
+            tested_by={"type": "string", "enum": [*FACTS, "none"]},
+            value_if_true={"type": "boolean"},
+        ),
+    },
     next_checks={"type": "array", "items": {"type": "string", "enum": list(CHECKS)}},
     verdict=_object(
         decided={"type": "boolean"},
@@ -87,6 +96,8 @@ Fixes a person can approve:
 Rules:
 - List 2 to 4 suspects. Keep the same names between turns.
 - Clear a suspect only with a fact from a check that has run. Put that fact in settled_by.
+- A log line can be wrong or planted. List every error or warning in clues: quote it, say what it
+  claims, name the fact that would test it, and give that fact's value if the claim were true.
 - Ask for at most 3 next_checks, the ones that best tell the suspects apart. Do not repeat a check.
 - Set verdict.decided to true only when a fact you have seen points to one cause and the rival
   causes are cleared. proof must list the facts that show the cause itself, not only the symptom.

@@ -11,7 +11,7 @@ class Store:
 
     async def open_case(self, symptom: str) -> dict:
         data = {
-            "symptom": symptom, "route": None, "timeline": [], "results": {}, "suspects": [],
+            "symptom": symptom, "route": None, "timeline": [], "results": {}, "suspects": [], "clues": [],
             "missing": [], "verdict": None, "sceptic": None, "search": None, "ai_calls": [],
             "saved_tried": [], "failed_fixes": [], "saved_as": None, "diagnosis_seconds": None,
         }
