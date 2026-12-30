@@ -54,7 +54,7 @@ export function ShowPage() {
       </section>
       <section className="split wish">
         <div>
-          <Lines as="h2" text={["Send a wish", "into 2027"]} />
+          <Lines as="h2" text={twoLines(data.banner)} />
           <form onSubmit={send}>
             <label>Your name <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} required /></label>
             <label>Your wish <input value={message} onChange={(e) => setMessage(e.target.value)} maxLength={140} required /></label>
@@ -71,4 +71,12 @@ export function ShowPage() {
       </section>
     </main>
   );
+}
+
+/** Splits the banner between two words, so that both lines are about as long. */
+function twoLines(text: string): string[] {
+  const words = text.split(" ");
+  const splits = words.map((_, i) => [words.slice(0, i).join(" "), words.slice(i).join(" ")]);
+  const longest = (lines: string[]) => Math.max(...lines.map((l) => l.length));
+  return splits.reduce((best, s) => (longest(s) < longest(best) ? s : best)).filter(Boolean);
 }
