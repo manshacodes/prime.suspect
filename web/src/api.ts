@@ -34,7 +34,7 @@ export type Case = {
   missing: string[];
   verdict: Verdict | null;
   sceptic: { holds: boolean; strongest_objection: string; other_explanation: string } | null;
-  search: { query: string; problem?: string; results: { title: string; url: string }[] } | null;
+  search: { query: string; problem?: string; results: { title: string; url: string; official?: boolean }[] } | null;
   ai_calls: { role: string; model: string; seconds: number; tokens: number | null; mock?: boolean }[];
   saved_tried: { id: number; cause: string; matched: boolean; compared: Compared[] }[];
   saved_as: number | null;

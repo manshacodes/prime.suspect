@@ -169,7 +169,7 @@ function CaseFile({ c, all, busy, act }: {
           <h2>Web search by Tavily</h2>
           <p>{c.search.problem ? "Would search for" : "Searched for"}: <q>{c.search.query}</q></p>
           {c.search.problem && <p>{c.search.problem}</p>}
-          <ul>{c.search.results.map((r) => <li key={r.url}><a href={r.url} target="_blank" rel="noreferrer">{r.title}</a></li>)}</ul>
+          <ul>{c.search.results.map((r) => <li key={r.url}><a href={r.url} target="_blank" rel="noreferrer">{r.title}</a>{r.official && " (official docs)"}</li>)}</ul>
         </section>
       )}
 
