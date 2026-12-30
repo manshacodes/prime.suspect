@@ -26,15 +26,20 @@ start from nothing every time is slow and costs money.
 
 ## Run it
 
-You need Docker.
+**In the browser, with nothing to install.** On GitHub choose Code, Codespaces, and create one on `main`.
+It starts by itself. Add `NEBIUS_API_KEY` and `TAVILY_API_KEY` as Codespaces secrets first. When the
+terminal says READY, open the Ports tab and click the globe next to port 8080.
+
+**On a computer with Docker.**
 
 ```
 cp .env.example .env      # then paste your keys into .env
-docker compose up --build
+./start.sh
 ```
 
 Open http://localhost:8080 for the show, `/judge` to break it, and `/case` for the case file.
-In GitHub Codespaces it starts by itself. Add the two keys as Codespaces secrets.
+Before a demo, run `./start.sh fresh`. It resets the show, forgets every saved check, and says READY
+only when a test wish has really reached the database.
 
 **No Nebius key yet?** The app then uses mock answers. They are written by hand, are not AI,
 and are labelled "mock" on screen. A real key switches them off. Set `NEBIUS_MOCK=off` to
