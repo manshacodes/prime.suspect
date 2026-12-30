@@ -1,1 +1,107 @@
-# prime.suspect
+# Prime Suspect
+
+An outage detective that solves a fault once with AI, then never pays AI for it again.
+
+Built solo by Mansha Goel for Hack The New Year 2027, Challenge 1: Midnight Deploy.
+All code was written during the event, with Claude Code as the coding assistant.
+
+## The problem
+
+It is 11:50 PM on New Year's Eve. An engineer is on call, tired and alone, and something
+just shipped. A confident wrong answer makes the outage longer, and asking an AI to
+start from nothing every time is slow and costs money.
+
+## What it does
+
+1. A small New Year show takes live wishes. A judge secretly breaks it, for real.
+2. A test wish stops arriving, so a case opens by itself.
+3. Saved checks are tried first. If one fits on every fact, its fix is offered with **0 AI calls**.
+4. If the symptom is the same but the facts differ, it is a **copycat**. The old fix is
+   refused and the AI is called, for at most 5 calls.
+5. If the proof is too thin, it says **"not sure yet"** and names what is missing.
+6. Nothing changes until a person approves. The case is solved only when a new test wish
+   really reaches the database.
+
+## Run it
+
+You need Docker.
+
+```
+cp .env.example .env      # then paste your keys into .env
+docker compose up --build
+```
+
+Open http://localhost:8080 for the show, `/judge` to break it, and `/case` for the case file.
+In GitHub Codespaces it starts by itself. Add the two keys as Codespaces secrets.
+
+**No Nebius key yet?** The app then uses mock answers. They are written by hand, are not AI,
+and are labelled "mock" on screen. A real key switches them off. Set `NEBIUS_MOCK=off` to
+hand the case to a person instead.
+
+## How Nebius is used
+
+`backend/detective/ai.py` calls Nebius Token Factory in two roles.
+
+- **Detective:** reads logs, releases and check results, names up to four suspects, and picks the
+  next checks. It answers in a fixed JSON shape.
+- **Sceptic:** a second call, with a different model when one is available, tries to break the
+  detective's theory. If it succeeds, the verdict is held back.
+
+The AI only suggests. Plain code in `investigator.py` holds back any verdict that has no proof,
+uses a fact nobody checked, or is missing a clue the AI asked for.
+
+## How Tavily is used
+
+`backend/detective/search.py` searches for the public error behind an outage, such as Redis
+running out of memory. The results go to the detective as evidence and appear in the case with links.
+
+A log line is never sent. It can only select one of a few fixed searches, so private text
+cannot leak. The wrong-queue fault has no public error, so no search runs there.
+
+## How it is built
+
+```
+browser -> web (nginx) -> show -> Redis queue -> worker -> Postgres
+                       -> detective   looks with a read-only login, fixes with another
+                       -> judge       breaks things, on its own network
+```
+
+| Folder | What is in it |
+|---|---|
+| `backend/show` | the web server and the worker |
+| `backend/judge` | the two real faults and the sealed envelope |
+| `backend/detective` | alarm, checks, AI, search, saved checks, fixes |
+| `web/src` | the three screens, in React and TypeScript |
+
+**The two faults** look the same to viewers. In one, firework frames with no expiry fill Redis, so
+it refuses new wishes. In the other, a release points the worker at the wrong queue.
+
+**The sealed envelope** shows a SHA-256 code of the judge's choice before the investigation
+starts, so anyone can check afterwards that the answer was not changed.
+
+## Tests
+
+```
+cd backend && pip install -r requirements-dev.txt && python -m pytest
+```
+
+These test our own rules with a scripted stand-in for the AI. Two scripts use the running app:
+
+- `NEBIUS_MOCK=off docker compose up -d`, then `python scripts/rehearse.py`, breaks and fixes the show
+  for real, with no AI and no keys.
+- `python scripts/trials.py --runs 9` scores the real AI on hidden faults. **It has not been run yet**,
+  because Nebius access is still pending. There is no accuracy score to report until then.
+
+## Known limits
+
+- One solved case is little evidence for a permanent check. We reduce the risk by saving only facts
+  that changed after the fix, and by retiring a check if its fix ever fails.
+- There are two faults and eight checks. It would need checks written for any other system.
+- The judge page has no login, so do not put it on the public internet as it is.
+- The passwords in the config files are for this demo only.
+
+## Earlier work
+
+Datadog, Grafana and others sell AI incident helpers. Solving once and then running without AI was
+explored by [Microsoft's Azure Networking team](https://arxiv.org/abs/2607.07052). Our own additions
+are the live judge challenge and showing exactly which fact exposes a copycat.

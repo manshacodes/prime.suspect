@@ -1,0 +1,12 @@
+{
+  "name": "Prime Suspect",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "features": { "ghcr.io/devcontainers/features/docker-in-docker:2": {} },
+  "secrets": {
+    "NEBIUS_API_KEY": { "description": "Your Nebius Token Factory key" },
+    "TAVILY_API_KEY": { "description": "Your Tavily key" }
+  },
+  "forwardPorts": [8080],
+  "portsAttributes": { "8080": { "label": "Prime Suspect", "onAutoForward": "openBrowser" } },
+  "postStartCommand": "docker compose up -d --build"
+}

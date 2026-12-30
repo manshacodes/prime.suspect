@@ -1,0 +1,84 @@
+-- The show's own data -------------------------------------------------------
+CREATE TABLE wishes (
+    id         uuid PRIMARY KEY,
+    kind       text NOT NULL CHECK (kind IN ('guest', 'probe')),
+    name       text NOT NULL,
+    message    text NOT NULL,
+    sent_at    timestamptz NOT NULL,
+    saved_at   timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX wishes_recent ON wishes (kind, saved_at DESC);
+
+-- Every release carries the full configuration. The newest row is live.
+CREATE TABLE releases (
+    id         serial PRIMARY KEY,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    title      text NOT NULL,
+    config     jsonb NOT NULL
+);
+
+CREATE TABLE service_status (
+    service   text PRIMARY KEY,
+    beat_at   timestamptz NOT NULL,
+    detail    jsonb NOT NULL
+);
+
+CREATE TABLE app_logs (
+    id         bigserial PRIMARY KEY,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    service    text NOT NULL,
+    level      text NOT NULL,
+    message    text NOT NULL
+);
+
+CREATE TABLE stage (
+    only_row    boolean PRIMARY KEY DEFAULT true CHECK (only_row),
+    midnight_at timestamptz NOT NULL
+);
+
+INSERT INTO stage (midnight_at) VALUES (now() + interval '10 minutes');
+INSERT INTO releases (title, config) VALUES (
+    'Opening night',
+    '{"worker_queue": "wishes", "fx_frames": 50, "fx_ttl_seconds": 60, "banner": "Send a wish into 2027"}'
+);
+
+-- The detective's own notebook ---------------------------------------------
+CREATE SCHEMA casefile;
+CREATE TABLE casefile.cases (
+    id        serial PRIMARY KEY,
+    opened_at timestamptz NOT NULL DEFAULT now(),
+    state     text NOT NULL,
+    data      jsonb NOT NULL
+);
+CREATE TABLE casefile.saved_checks (
+    id         serial PRIMARY KEY,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    symptom    text NOT NULL,
+    cause      text NOT NULL,
+    fix        text NOT NULL,
+    signature  jsonb NOT NULL,
+    from_case  int NOT NULL,
+    solved_by  text NOT NULL,
+    uses       int NOT NULL DEFAULT 0,
+    retired    boolean NOT NULL DEFAULT false
+);
+
+-- Who may do what -----------------------------------------------------------
+-- These passwords only work inside the private Docker network. No database
+-- port is published to the host.
+CREATE ROLE show_app  LOGIN PASSWORD 'show';
+CREATE ROLE detective LOGIN PASSWORD 'detective';   -- can look, cannot touch
+CREATE ROLE operator  LOGIN PASSWORD 'operator';    -- used only after a person approves
+CREATE ROLE judge     LOGIN PASSWORD 'judge' SUPERUSER;
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON wishes, service_status, app_logs TO show_app;
+GRANT SELECT ON releases, stage TO show_app;
+GRANT USAGE ON SEQUENCE app_logs_id_seq TO show_app;
+
+GRANT SELECT ON wishes, releases, service_status, app_logs TO detective;
+GRANT USAGE ON SCHEMA casefile TO detective;
+GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA casefile TO detective;
+GRANT USAGE ON ALL SEQUENCES IN SCHEMA casefile TO detective;
+
+GRANT SELECT, INSERT ON releases TO operator;
+GRANT USAGE ON SEQUENCE releases_id_seq TO operator;

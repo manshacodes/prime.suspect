@@ -1,0 +1,99 @@
+"""The New Year show: countdown, live wishes, and the firework frame cache."""
+
+import asyncio
+import json
+import os
+import uuid
+from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+from typing import Literal
+
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+from redis.exceptions import RedisError
+
+from common.clients import postgres, redis, row, rows
+from show.common import PUBLISH_QUEUE, beat, live_config, log
+
+FRAME_BYTES = 64 * 1024
+
+db = postgres()
+cache = redis()
+
+
+async def warm_firework_frames() -> str | None:
+    """Keep the configured number of firework frames in Redis. Returns an error, if any."""
+    config = await live_config(db)
+    ttl = config["fx_ttl_seconds"]  # 0 means the frames never expire
+    try:
+        if not await cache.exists("fx:blank"):
+            await cache.set("fx:blank", os.urandom(FRAME_BYTES // 2).hex())
+        for n in range(config["fx_frames"]):
+            is_new = await cache.copy("fx:blank", f"fx:frame:{n}")
+            if is_new and ttl:
+                await cache.expire(f"fx:frame:{n}", ttl)
+    except RedisError as error:
+        return f"could not cache all {config['fx_frames']} firework frames: {error}"
+    return None
+
+
+async def housekeeping() -> None:
+    last_error_at = 0.0
+    loop = asyncio.get_running_loop()
+    while True:
+        try:
+            await beat(db, "web", {"publishes_to": PUBLISH_QUEUE})
+            problem = await warm_firework_frames()
+            if problem and loop.time() - last_error_at > 10:
+                last_error_at = loop.time()
+                await log(db, "web", "warning", problem)
+        except Exception as error:  # keep the show alive whatever happens here
+            print("housekeeping:", type(error).__name__, error)
+        await asyncio.sleep(2)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    await db.open()
+    await log(db, "web", "info", "web server started")
+    task = asyncio.create_task(housekeeping())
+    yield
+    task.cancel()
+    await db.close()
+    await cache.aclose()
+
+
+app = FastAPI(title="New Year show", lifespan=lifespan)
+
+
+class Wish(BaseModel):
+    name: str = Field(min_length=1, max_length=40)
+    message: str = Field(min_length=1, max_length=140)
+    kind: Literal["guest", "probe"] = "guest"
+
+
+@app.post("/api/show/wishes", status_code=202)
+async def send_wish(wish: Wish):
+    wish_id = str(uuid.uuid4())
+    payload = wish.model_dump() | {
+        "id": wish_id,
+        "sent_at": datetime.now(timezone.utc).isoformat(),
+    }
+    try:
+        await cache.lpush(PUBLISH_QUEUE, json.dumps(payload))
+    except RedisError as error:
+        await log(db, "web", "error", f"could not queue wish: {error}")
+        raise HTTPException(503, "Your wish could not be sent. Please try again.")
+    return {"id": wish_id}
+
+
+@app.get("/api/show")
+async def show():
+    stage = await row(db, "SELECT midnight_at, now() AS server_time FROM stage")
+    wishes = await rows(
+        db,
+        """SELECT id, name, message, saved_at FROM wishes
+           WHERE kind = 'guest' ORDER BY saved_at DESC LIMIT 40""",
+    )
+    config = await live_config(db)
+    return stage | {"banner": config["banner"], "wishes": wishes}

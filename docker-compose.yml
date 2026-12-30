@@ -1,0 +1,95 @@
+name: prime-suspect
+
+x-backend: &backend
+  build: ./backend
+  restart: unless-stopped
+
+services:
+  web:
+    build: ./web
+    ports: ["${PORT:-8080}:80"]
+    depends_on: [show, detective, judge]
+    networks: [show, judge]
+    restart: unless-stopped
+
+  show:
+    <<: *backend
+    command: uvicorn show.api:app --host 0.0.0.0 --port 8000
+    environment:
+      DATABASE_URL: postgresql://show_app:show@postgres/show
+      REDIS_URL: redis://show:show@redis
+    depends_on: &stores
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    networks: [show, data]
+
+  worker:
+    <<: *backend
+    command: python -m show.worker
+    environment:
+      DATABASE_URL: postgresql://show_app:show@postgres/show
+      REDIS_URL: redis://show:show@redis
+    depends_on: *stores
+    networks: [data]
+
+  # Looks with one login that can only read, fixes with another.
+  detective:
+    <<: *backend
+    command: uvicorn detective.app:app --host 0.0.0.0 --port 8000
+    environment:
+      DATABASE_URL: postgresql://detective:detective@postgres/show
+      REDIS_URL: redis://detective:detective@redis
+      OPERATOR_DATABASE_URL: postgresql://operator:operator@postgres/show
+      OPERATOR_REDIS_URL: redis://operator:operator@redis
+      SHOW_URL: http://show:8000
+      NEBIUS_API_KEY: ${NEBIUS_API_KEY:-}
+      NEBIUS_MOCK: ${NEBIUS_MOCK:-on}
+      TAVILY_API_KEY: ${TAVILY_API_KEY:-}
+      NEBIUS_DETECTIVE_MODEL: ${NEBIUS_DETECTIVE_MODEL:-}
+      NEBIUS_SCEPTIC_MODEL: ${NEBIUS_SCEPTIC_MODEL:-}
+    depends_on: *stores
+    networks: [show, data]
+
+  # Knows the answer. It sits on its own networks, away from the detective, and
+  # writes only the broken release itself to the shared stores.
+  judge:
+    <<: *backend
+    command: uvicorn judge.app:app --host 0.0.0.0 --port 8000
+    environment:
+      DATABASE_URL: postgresql://judge:judge@postgres/show
+      REDIS_URL: redis://judge:judge@redis
+    depends_on: *stores
+    networks: [judge, judge_data]
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: show
+      POSTGRES_PASSWORD: setup-only
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U postgres -d show
+      interval: 2s
+      retries: 30
+    networks: [data, judge_data]
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server /etc/redis.conf
+    volumes: ["./redis/redis.conf:/etc/redis.conf:ro"]
+    healthcheck:
+      test: redis-cli --user show --pass show --no-auth-warning ping | grep -q PONG
+      interval: 2s
+      retries: 30
+    networks: [data, judge_data]
+
+networks:
+  show:
+  judge:
+  data:
+  judge_data:
+
+volumes:
+  pgdata:

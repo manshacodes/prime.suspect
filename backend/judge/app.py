@@ -1,0 +1,138 @@
+"""The judge's side: breaks the show for real and keeps the answer sealed.
+
+The detective has no code that calls this service, and Docker Compose keeps the
+two on separate networks. Nothing here writes the chosen fault to a shared table
+or log. A judge can check that nothing changed afterwards: the seal shown at
+the start is the SHA-256 of the answer plus a random code, both revealed later.
+"""
+
+import hashlib
+import json
+import secrets
+from contextlib import asynccontextmanager
+from typing import Literal
+
+from fastapi import FastAPI, HTTPException
+from psycopg.types.json import Jsonb
+from pydantic import BaseModel
+
+from common.clients import postgres, redis, row, rows
+
+FAULTS = {
+    "redis_full": {
+        "label": "Redis ran out of memory",
+        "config": {"fx_frames": 4000, "fx_ttl_seconds": 0},
+    },
+    "wrong_queue": {
+        "label": "The worker is watching the wrong queue",
+        "config": {"worker_queue": "wishes-live"},
+    },
+}
+HEALTHY = {
+    "worker_queue": "wishes",
+    "fx_frames": 50,
+    "fx_ttl_seconds": 60,
+    "banner": "Send a wish into 2027",
+}
+
+db = postgres(size=2)
+cache = redis()
+sealed: dict | None = None
+clues_hidden = False
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    await db.open()
+    yield
+    await db.close()
+    await cache.aclose()
+
+
+app = FastAPI(title="Judge", lifespan=lifespan)
+
+
+class Break(BaseModel):
+    fault: Literal["redis_full", "wrong_queue", "surprise"]
+    hide_clues: bool = False
+
+
+class Clues(BaseModel):
+    hidden: bool
+
+
+async def release(title: str, config: dict) -> None:
+    await rows(db, "INSERT INTO releases (title, config) VALUES (%s, %s)", title, Jsonb(config))
+
+
+async def set_clues(hidden: bool) -> None:
+    """Really take away (or give back) the detective's access to the best clues."""
+    global clues_hidden
+    verb, word = ("REVOKE", "FROM") if hidden else ("GRANT", "TO")
+    await rows(db, f"{verb} SELECT ON app_logs, releases, service_status {word} detective")
+    await cache.execute_command("ACL", "SETUSER", "detective", "-info" if hidden else "+info")
+    clues_hidden = hidden
+
+
+@app.get("/api/judge")
+async def status():
+    return {
+        "broken": sealed is not None,
+        "clues_hidden": clues_hidden,
+        "seal": sealed and sealed["seal"],
+        "revealed": sealed["answer"] if sealed and sealed["revealed"] else None,
+    }
+
+
+@app.post("/api/judge/break")
+async def break_show(order: Break):
+    global sealed
+    if sealed and not sealed["revealed"]:
+        raise HTTPException(409, "The show already has a sealed fault. Open the envelope or reset first.")
+    fault = secrets.choice(list(FAULTS)) if order.fault == "surprise" else order.fault
+    answer = {"fault": fault, "code": secrets.token_hex(16)}
+    text = json.dumps(answer, sort_keys=True)
+    live = (await row(db, "SELECT config FROM releases ORDER BY id DESC LIMIT 1"))["config"]
+    if order.hide_clues != clues_hidden:
+        await set_clues(order.hide_clues)
+    sealed = {
+        "seal": hashlib.sha256(text.encode()).hexdigest(),
+        "revealed": False,
+        "answer": {"label": FAULTS[fault]["label"], "text": text},
+    }
+    # Same title and the same harmless banner change every time, so the release
+    # note alone gives nothing away.
+    await release(
+        "Midnight release", live | {"banner": "Almost midnight. Make a wish!"} | FAULTS[fault]["config"]
+    )
+    return await status()
+
+
+@app.post("/api/judge/clues")
+async def clues(order: Clues):
+    await set_clues(order.hidden)
+    return await status()
+
+
+@app.post("/api/judge/reveal")
+async def reveal():
+    if not sealed:
+        raise HTTPException(409, "Nothing is sealed.")
+    sealed["revealed"] = True
+    return await status()
+
+
+@app.post("/api/judge/reset")
+async def reset():
+    """Put the show back to a healthy start with ten minutes on the clock."""
+    global sealed
+    await rows(db, "DELETE FROM releases")
+    await release("Opening night", HEALTHY)
+    await set_clues(False)
+    async for key in cache.scan_iter("fx:*", count=500):
+        await cache.unlink(key)
+    await cache.unlink("wishes", "wishes-live")
+    await rows(db, "DELETE FROM app_logs")
+    await rows(db, "UPDATE stage SET midnight_at = now() + interval '10 minutes'")
+    sealed = None
+    return await status()

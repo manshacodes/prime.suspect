@@ -1,0 +1,71 @@
+"""A stand-in for Nebius, used only while there is no Nebius key.
+
+THIS IS NOT AI. The sentences are written by hand and the choices are plain ifs, so
+that the rest of the app can be shown and tested. The screen labels every mock answer.
+Real calls are in ai.py and take over as soon as NEBIUS_API_KEY is set.
+"""
+
+import asyncio
+
+from detective.fixes import FIXES
+
+MODEL = "mock, not AI"
+
+SUSPECTS = {
+    # suspect: (fact that settles it, value that convicts, fix, cause)
+    "Redis memory": (
+        "redis_memory.memory_full", True, "clear_firework_cache",
+        "Redis is full, so it refuses new wishes",
+    ),
+    "Worker queue": (
+        "queue_routing.queue_names_match", False, "restore_worker_queue",
+        "The worker is reading a different queue from the one wishes go to",
+    ),
+    "Database": ("database.connections_exhausted", True, "none", "The database has no free connections"),
+}
+
+
+class MockNebius:
+    async def ask(self, role: str, evidence: dict) -> tuple[dict, dict]:
+        await asyncio.sleep(1)
+        answer = self._sceptic() if role == "sceptic" else self._detective(evidence)
+        return answer, {"role": role, "model": MODEL, "seconds": 0, "tokens": 0, "mock": True}
+
+    def _sceptic(self) -> dict:
+        return {
+            "holds": True,
+            "strongest_objection": "Mock sceptic: no real challenge was made to this theory.",
+            "other_explanation": "",
+            "check_to_settle_it": "none",
+        }
+
+    def _detective(self, evidence: dict) -> dict:
+        facts = {
+            f"{r['check']}.{name}": value
+            for r in evidence["check_results"] for name, value in r["facts"].items()
+        }
+        suspects, guilty, unknown = [], None, []
+        for name, (fact, convicts, fix, cause) in SUSPECTS.items():
+            seen = facts.get(fact)
+            status = "open" if seen is None else "prime" if seen == convicts else "cleared"
+            if seen is None:
+                unknown.append(fact)
+            if status == "prime" and fix in FIXES:
+                guilty = (fact, fix, cause)
+            suspects.append({
+                "name": name, "status": status,
+                "evidence_for": [f"{cause}."] if status == "prime" else [],
+                "evidence_against": ["Its check came back normal."] if status == "cleared" else [],
+                "settled_by": [] if seen is None else [fact],
+            })
+        decided = guilty is not None and not unknown
+        fact, fix, cause = guilty if decided else ("", "none", "")
+        return {
+            "suspects": suspects,
+            "next_checks": [f.split(".")[0] for f in unknown],
+            "verdict": {
+                "decided": decided, "cause": cause, "fix": fix, "proof": [fact] if decided else [],
+                "still_missing": [f"A result from the {f.split('.')[0]} check" for f in unknown],
+            },
+            "thinking_note": "Mock answer. No AI has read this evidence.",
+        }
