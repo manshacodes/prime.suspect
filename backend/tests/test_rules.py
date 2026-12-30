@@ -1,6 +1,10 @@
 """The rules that keep the detective honest. No network or AI needed."""
 
+import asyncio
+import time
+
 from detective.investigator import clean_suspects, signature_from, verdict_problem
+from detective.probe import Probe, Sent
 from detective.search import public_error
 
 
@@ -64,3 +68,17 @@ def test_search_sends_only_the_public_error():
 
 def test_unknown_or_private_text_is_never_searched():
     assert public_error(logs("wish 'marry me, Asha' failed for user 42")) is None
+
+
+def test_a_proven_recovery_stops_the_old_alarm():
+    probe = Probe(http=None, db=None, broken_since=time.monotonic() - 60)
+
+    async def fix_works():
+        wait = asyncio.create_task(probe.confirm_recovery(timeout=5))
+        await asyncio.sleep(0.1)
+        probe.sent.append(Sent(time.monotonic(), 202, "a", saved=True))
+        return await wait
+
+    assert probe.alarm
+    assert asyncio.run(fix_works())
+    assert not probe.alarm
