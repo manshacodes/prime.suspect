@@ -75,7 +75,7 @@ browser -> web (nginx) -> show -> Redis queue -> worker -> Postgres
 | `backend/show` | the web server and the worker |
 | `backend/judge` | the two real faults and the sealed envelope |
 | `backend/detective` | alarm, checks, AI, search, saved checks, fixes |
-| `web/src` | the three screens, in React and TypeScript |
+| `web/src` | the three screens, in React and TypeScript. Colours are at the top of `style.css`, headlines and pictures in `looks.ts` |
 
 **The two faults** look the same to viewers. In one, firework frames with no expiry fill Redis, so
 it refuses new wishes. In the other, a release points the worker at the wrong queue.

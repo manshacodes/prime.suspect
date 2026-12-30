@@ -34,7 +34,7 @@ export function Fireworks() {
         s.vy = s.vy * 0.985 + 0.04;
         s.life -= 0.012;
         pen.fillStyle = `hsl(${s.hue} 90% 55% / ${Math.max(0, s.life)})`;
-        pen.fillRect(s.x, s.y, 3, 3);
+        pen.fillRect(s.x, s.y, 5, 5);
       }
       sparks = sparks.filter((s) => s.life > 0);
       handle = requestAnimationFrame(draw);
