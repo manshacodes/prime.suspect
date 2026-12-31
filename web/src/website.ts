@@ -1,0 +1,22 @@
+/** What /api/website answers, see backend/inspector/app.py. */
+export type SiteSuspect = { id: string; name: string; status: "guilty" | "cleared" | "unknown"; proof: string };
+export type Found = { query: string; results: { title: string; url: string; official: boolean }[] } | null;
+export type SiteCase = {
+  id: string;
+  host: string;
+  url: string;
+  state: "investigating" | "failed" | "problem" | "warning" | "not_sure" | "healthy";
+  opened_at: string;
+  closed_at: string | null;
+  steps: { id: string; about: string; at: string; state: "running" | "done" | "missing"; seconds: number | null }[];
+  verdict: {
+    headline: string; meaning: string; certainty: "proved" | "likely" | null; who: string | null;
+    steps: string[]; missing: string[]; warnings: string[]; suspects: SiteSuspect[];
+  } | null;
+  known_trouble: Found;
+  docs: Found;
+  tavily: boolean;
+};
+
+/** What nobody can see from outside. Said on every page and in every report. */
+export const BLIND = "We looked from one place, from outside. We cannot see the website's logs, database or code.";

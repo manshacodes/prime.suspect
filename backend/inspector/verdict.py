@@ -16,6 +16,7 @@ SUSPECTS = {
     "site": "The website's own program",
     "speed": "The speed",
 }
+LETS_ENCRYPT = ["letsencrypt.org/docs", "eff-certbot.readthedocs.io", "certbot.eff.org"]
 SLOW_SECONDS = 1.8  # web.dev calls a first byte slower than this "poor"
 OWNER, DNS_KEEPER, HOST = "The website's owner", "Whoever manages the domain's DNS", "The hosting company or server team"
 # Cloudflare stands in front of many sites and has its own numbers for "the real server failed".
@@ -150,17 +151,19 @@ def judge(host: str, r: dict) -> dict:
             docs=("website server connection refused timed out ports 80 443 firewall check", None),
         )
     open_now = max(doors["secure_open"], doors["plain_open"])
-    case.set("server", "cleared", f"{open_now} of {count(doors['tried'], 'server')} accepted our connection.")
+    case.set("server", "cleared", "It accepted our connection." if doors["tried"] == 1 else f"{open_now} of {doors['tried']} servers accepted our connection.")
 
     # 3. The certificate --------------------------------------------------------------------------
     cert, page = r.get("certificate"), r.get("page") or {}
     works_inside = "The website behind it still answers." if page.get("status") and page["status"] < 400 else ""
+    if works_inside and cert and not cert["trusted"]:
+        case.set("site", "cleared", f"Behind the bad certificate, the page still opens (code {page['status']}).")
     if not doors["secure_open"]:
         case.set("certificate", "guilty", f"Port 443 {doors['each'][0]['secure']['why']}. Port 80 is open.")
         return case.end(
             "problem", "This website has no secure connection", "It answers on plain http, but not on https. Browsers warn visitors or refuse to open it.",
             certainty="likely", who=HOST, steps=["Turn on https on the web server.", "Get a free certificate, for example from Let's Encrypt.", "Check that the firewall allows port 443."],
-            docs=("getting started enable https certificate", ["letsencrypt.org"]),
+            docs=("getting started enable https certificate", LETS_ENCRYPT),
         )
     if cert and not cert["handshake"]:
         return case.guilty(
@@ -178,7 +181,7 @@ def judge(host: str, r: dict) -> dict:
                 "certificate", f"It ran out on {day(cert['until'])}, {count(ago, 'day')} ago." if cert["days_left"] < 0 else "Part of its chain has run out.",
                 "The security certificate has expired", f"Browsers now show a warning instead of the website. {works_inside}".strip(),
                 who=OWNER, steps=["Renew the certificate.", "Restart or reload the web server, so that it uses the new one.", "Find out why automatic renewal did not run."],
-                docs=("renew expired certificate certbot renew automatic renewal", ["letsencrypt.org", "eff.org"]),
+                docs=("renew expired certificate certbot renew automatic renewal", LETS_ENCRYPT),
             )
         if code == 9:
             return case.guilty("certificate", f"It only becomes valid on {day(cert['from'])}.", "The security certificate is not valid yet",
@@ -189,12 +192,12 @@ def judge(host: str, r: dict) -> dict:
                 "certificate", f"It is made for {shown}, not for {host}.", "The certificate belongs to a different name",
                 f"Browsers show a warning, because this could be an impostor. {works_inside}".strip(), who=OWNER,
                 steps=[f"Get a certificate that includes {host}.", *try_twin, "If the site just moved, check that the new host knows this name."],
-                docs=("certificate for multiple domain names www and non-www certbot -d", ["letsencrypt.org", "eff.org"]),
+                docs=("certificate for multiple domain names www and non-www certbot -d", LETS_ENCRYPT),
             )
         if code in (18, 19):
             return case.guilty("certificate", "It is signed by itself, not by a trusted authority.", "The certificate vouches for itself",
                                f"Anyone can make a certificate like this, so browsers do not trust it. {works_inside}".strip(), who=OWNER,
-                               steps=["Replace it with one from a trusted authority. Let's Encrypt is free."], docs=("getting started free certificate", ["letsencrypt.org"]))
+                               steps=["Replace it with one from a trusted authority. Let's Encrypt is free."], docs=("getting started free certificate", LETS_ENCRYPT))
         return case.guilty(
             "certificate", f"It cannot be traced to a trusted authority ({cert['reason']}).", "The certificate's chain of trust is broken",
             f"The usual cause is a missing middle certificate. Some browsers repair this on their own, but apps and other programs fail. {works_inside}".strip(),

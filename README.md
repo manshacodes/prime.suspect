@@ -26,6 +26,19 @@ start from nothing every time is slow and costs money.
 7. Nothing changes until a person approves. The case is solved only when a new test call
    really reaches the database.
 
+### Any website
+
+The connected website above is one door. The other is **Any website**: paste a public address, and
+Prime Suspect checks it from outside. It looks at the domain record, DNS, the server, the certificate,
+the page and the speed, then says who is guilty, who can fix it and what to do. It says "proved",
+"likely" or "not sure yet". Fixed rules decide this, not AI. Tavily adds pages about a known outage
+and the official way to fix the fault, and takes a second look when we cannot connect.
+
+Every finished case, from either door, becomes a one-page report to copy or print.
+
+People type these addresses, so the `inspector` service refuses private ones, also after a redirect,
+and shares no network with the show's data. It cannot see inside a website or fix it.
+
 ## Run it
 
 **In the browser, with nothing to install.** On GitHub choose Code, Codespaces, and create one on `main`.
@@ -81,6 +94,7 @@ browser -> web (nginx) -> show -> Redis queue -> worker -> Postgres
 |---|---|
 | `backend/show` | the web server and the worker |
 | `backend/judge` | the four real faults and the sealed envelope |
+| `backend/inspector` | checks any public website from outside: `guard.py` says where it may go, `verdict.py` holds the rules |
 | `backend/detective` | alarm, checks, AI, search, saved checks, fixes |
 | `web/src` | the three screens, in React and TypeScript. Colours are at the top of `style.css`, headlines and pictures in `looks.ts` |
 
@@ -117,6 +131,8 @@ These test our own rules with a scripted stand-in for the AI. Two scripts use th
 - One solved case is little evidence for a permanent check. We reduce the risk by saving only facts
   that changed after the fix, and by retiring a check if its fix ever fails.
 - There are four faults and ten checks. It would need checks written for any other system.
+- **Any website** was tested against small practice servers with real faults, in
+  `tests/test_website.py`. It looks from one place, so a site that blocks our location can look down.
 - The judge page has no login, so do not put it on the public internet as it is.
 - The passwords in the config files are for this demo only.
 

@@ -31,11 +31,11 @@ def site_name(host: str) -> str:
 
 def about_this_site(result: dict, host: str) -> bool:
     """Search engines love to answer with something. Keep only pages about trouble at this very site."""
-    name, page = site_name(host), urlsplit(result["url"])
-    title = result["title"].lower()
+    page = urlsplit(result["url"])
+    everything = f"{result['title']} {result['url']} {result.get('content', '')}".lower()
     return (
         page.scheme == "https"
-        and re.search(rf"(?<![a-z0-9]){re.escape(name)}(?![a-z0-9])", f"{title} {page.hostname}") is not None
+        and (host.removeprefix("www.") in everything or site_name(host) in (page.hostname or ""))
         and TROUBLE.search(f"{result['title']} {page.hostname}") is not None
     )
 
@@ -59,13 +59,13 @@ async def known_trouble(host: str) -> dict:
 
 async def how_to_fix(query: str, domains: list[str] | None) -> dict:
     only = {"include_domains": domains} if domains else {}
-    found = (await ask("search", query=query, max_results=3, search_depth="basic", **only))["results"]
+    found = (await ask("search", query=query, max_results=5, search_depth="basic", **only))["results"]
     return {
         "query": query,
         "results": [
             {"title": r["title"][:140], "url": r["url"], "official": bool(domains)}
-            for r in found if r["url"].startswith("https://")
-        ],
+            for r in found if r["url"].startswith("https://") and not r["url"].endswith((".md", ".json"))
+        ][:3],
     }
 
 

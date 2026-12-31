@@ -15,16 +15,16 @@ from inspector.verdict import judge
 from inspector.world import World
 
 STEPS = {
-    "names": "Look up the name in two public address books",
-    "registration": "Read the public registration record",
+    "names": "Look the name up in DNS",
+    "registration": "Read the domain record",
     "servers": "Knock on the server's doors",
-    "certificate": "Read the security certificate",
+    "certificate": "Read the certificate",
     "page": "Open the page three times",
     "plain_door": "Try it without https",
     "twin": "Try it with or without www",
-    "second_look": "Ask Tavily to read the page from its own network",
-    "known_trouble": "Ask Tavily whether others report trouble",
-    "docs": "Ask Tavily how to fix it",
+    "second_look": "Second look, by Tavily",
+    "known_trouble": "Search for a known outage",
+    "docs": "Search for the fix",
 }
 KEEP, AT_ONCE, PER_MINUTE = 50, 3, 15
 

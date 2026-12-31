@@ -58,6 +58,7 @@ def test_search_results_must_be_about_this_site():
     assert not official(r("Is GitHub down?", "https://isdown.app/status/github"), "github.com")
     assert not about_this_site(r("Top 10 laptops", "https://github.com/x"), "github.com")
     assert not about_this_site(r("Portal is down", "https://other.com/"), "iitd.ac.in")
+    assert not about_this_site(r("Outage: 3 builds broken", "https://other.com/"), "broken.example")
 
 
 # The practice network -------------------------------------------------------------------------------

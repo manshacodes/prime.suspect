@@ -3,9 +3,10 @@ import { SITE } from "./ShowPage";
 /** In the sample version there is no server to ask for each page, so the address lives after a #. */
 export const SAMPLE = import.meta.env.MODE === "sample";
 export const link = (path: string) => (SAMPLE ? `#${path.slice(1) || "show"}` : path);
-export const pathNow = () => (SAMPLE ? `/${location.hash.slice(1) || "show"}` : location.pathname);
+export const pathNow = () => (SAMPLE ? `/${location.hash.slice(1).split("?")[0] || "show"}` : location.pathname);
 
-const TABS = [["/", "The party"], ["/room", "Control room"], ["/case", "Case file"], ["/judge", "Judge"]];
+// The sample version has no server, so it cannot check real websites.
+const TABS = [["/", "The party"], ["/room", "Control room"], ["/case", "Case file"], ...(SAMPLE ? [] : [["/website", "Any website"]]), ["/judge", "Judge"]];
 
 /** The menu: the name of the paper and three scraps you can pull on. */
 export function Masthead({ path }: { path: string }) {

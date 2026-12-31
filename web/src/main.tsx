@@ -3,14 +3,16 @@ import { CasePage } from "./CasePage";
 import { useEffect, useState } from "react";
 import { JudgePage } from "./JudgePage";
 import { Masthead, pathNow, SAMPLE } from "./Masthead";
+import { ReportPage } from "./ReportPage";
 import { RoomPage } from "./RoomPage";
 import { ShowPage } from "./ShowPage";
+import { WebsitePage } from "./WebsitePage";
 import "@fontsource-variable/archivo/wdth.css";
 import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/600.css";
 import "./style.css";
 
-const pages = { "/": ShowPage, "/room": RoomPage, "/judge": JudgePage, "/case": CasePage };
+const pages = { "/": ShowPage, "/room": RoomPage, "/judge": JudgePage, "/case": CasePage, "/website": WebsitePage, "/report": ReportPage };
 
 function App() {
   const [path, setPath] = useState(pathNow);
