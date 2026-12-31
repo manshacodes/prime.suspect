@@ -357,3 +357,12 @@ def test_name_that_changes_to_a_private_address(net):
     net.pages = {"/": (200, {}, "secret")}
     solve(net)
     assert not net.asked
+
+
+def test_a_public_link_stops_searching_at_its_daily_limit(monkeypatch):
+    monkeypatch.setattr(service.web_search, "DAILY", 2)
+    monkeypatch.setattr(service.web_search, "asked", {"day": 0, "times": 0})
+    service.web_search.spend()
+    service.web_search.spend()
+    with pytest.raises(ValueError):
+        service.web_search.spend()

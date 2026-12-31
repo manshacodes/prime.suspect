@@ -57,6 +57,13 @@ To skip it, open `/judge` to break the site and `/case` for the case file.
 Before a demo, run `./start.sh fresh`. It resets the show, forgets every saved check, and says READY
 only when a test call has really reached the database.
 
+**On a public link.** The `Dockerfile` in the main folder packs every part into one container, for a host
+that runs a single one, such as Railway. It listens on `PORT`, or 8080. Add `TAVILY_API_KEY` (and `NEBIUS_API_KEY`) as
+variables on the host. Because anybody can open the link, `backend/turn` lets one visitor press buttons
+at a time, gives each new one a clean start, and repairs the site if somebody leaves it broken. Tavily searches
+from Any website stop at 60 a day. Everything is kept in memory or on the container's own disk, so a new deploy
+starts from nothing. In this one container the parts are separate users, not separate networks.
+
 **No Nebius key yet?** The app then uses mock answers. They are written by hand, are not AI,
 and are labelled "mock" on screen. A real key switches them off. Set `NEBIUS_MOCK=off` to
 hand the case to a person instead.
@@ -97,6 +104,7 @@ browser -> web (nginx) -> show -> Redis queue -> worker -> Postgres
 | `backend/judge` | the four real faults and the sealed envelope |
 | `web/src/story` | the guided story, the first thing people see |
 | `backend/inspector` | checks any public website from outside: `guard.py` says where it may go, `verdict.py` holds the rules |
+| `backend/turn`, `hosting` | the public link: whose turn it is, and one container for everything |
 | `backend/detective` | alarm, checks, AI, search, saved checks, fixes |
 | `web/src` | the three screens, in React and TypeScript. Colours are at the top of `style.css`, headlines and pictures in `looks.ts` |
 
@@ -135,7 +143,7 @@ These test our own rules with a scripted stand-in for the AI. Two scripts use th
 - There are four faults and ten checks. It would need checks written for any other system.
 - **Any website** was tested against small practice servers with real faults, in
   `tests/test_website.py`. It looks from one place, so a site that blocks our location can look down.
-- The judge page has no login, so do not put it on the public internet as it is.
+- There is only one New Year site to break, so the public link takes one visitor at a time.
 - The passwords in the config files are for this demo only.
 
 ## Earlier work

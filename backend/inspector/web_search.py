@@ -10,6 +10,8 @@ import httpx
 
 URL = "https://api.tavily.com"
 TROUBLE = re.compile(r"\b(outages?|down|status|incident|disruption|not working)\b", re.I)
+DAILY = int(os.environ.get("TAVILY_DAILY_LIMIT") or 0)  # searches a day on a public link. 0 means no limit.
+asked = {"day": 0, "times": 0}
 guides: dict[str, tuple[float, dict]] = {}  # searches for a fix that we already made. There are only as many as verdicts.
 
 
@@ -17,7 +19,18 @@ def connected() -> bool:
     return bool(os.environ.get("TAVILY_API_KEY"))
 
 
+def spend() -> None:
+    """Counts one search. On a public link anybody can press Investigate, and each search costs a credit."""
+    today = int(time.time() // 86400)
+    if asked["day"] != today:
+        asked.update(day=today, times=0)
+    if DAILY and asked["times"] >= DAILY:
+        raise ValueError("No searches left today")
+    asked["times"] += 1
+
+
 async def ask(path: str, **body) -> dict:
+    spend()
     async with httpx.AsyncClient(timeout=10) as http:
         answer = await http.post(
             f"{URL}/{path}", json=body, headers={"Authorization": f"Bearer {os.environ['TAVILY_API_KEY']}"}
