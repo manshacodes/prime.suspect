@@ -1,14 +1,15 @@
 /* The show and the judge's wall: the same cork, paper and pins as the case board. */
-@import "@fontsource/courier-prime/700.css";
 @import "@fontsource/covered-by-your-grace";
+@font-face { font-family: Gabriele; src: url(./fonts/gabriele.woff2) format("woff2"); font-weight: 100 900; font-display: swap; } /* by Fontgrube, see src/fonts/gabriele-licence.txt */
 
-.wall { --old: "Gabriele", "Courier Prime", "Courier New", monospace; --hand: "Covered By Your Grace", "Comic Sans MS", cursive; position: relative; overflow: hidden; background: #0b0705 url(./art/cork.webp) center / cover; display: grid; grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); gap: clamp(2rem, 5vw, 5rem); align-items: center; padding: clamp(2.6rem, 5vw, 4rem) var(--edge); }
+.wall { --old: Gabriele, "Courier New", monospace; --hand: "Covered By Your Grace", "Comic Sans MS", cursive; position: relative; overflow: hidden; background: #0b0705 url(./art/cork.webp) center / cover; display: grid; grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); gap: clamp(2rem, 5vw, 5rem); align-items: center; padding: clamp(2.6rem, 5vw, 4rem) var(--edge); }
 .wall > .lamp { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 60% 62% at 55% 40%, #ffdf9e33, transparent 70%), radial-gradient(ellipse 78% 88% at 52% 44%, transparent 40%, #0a050394 86%, #050201e0); }
 .wall > :not(.lamp) { position: relative; }
 .pin { position: absolute; left: 50%; top: -0.7rem; width: 3.1rem; max-width: none; margin-left: -1.55rem; z-index: 3; pointer-events: none; }
 
 .card { background: #e9dfc8 url(./art/paper1.webp) center / 100% 100%; background-blend-mode: multiply; color: #1d1915; padding: 2.6rem 1.8rem 1.6rem; rotate: -1.2deg; box-shadow: 0 2px 3px #0007, 5px 9px 14px #0007, 12px 26px 40px #0005; }
 .card .lines { margin-bottom: 1.1rem; }
+.card p, .card label, .card select, .card input, .card .row button { font-family: var(--old); font-size: 0.93rem; }
 .card label { margin-bottom: 0.7rem; }
 .card .row button { padding: 0.55rem 0.8rem; font-size: 0.88rem; }
 .card .alert { margin-bottom: 1rem; }
@@ -35,6 +36,7 @@
 .show .wall { min-height: 40rem; }
 .wishes { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 1.8rem 1.4rem; align-content: flex-start; }
 .wishes li { position: relative; width: 13.5rem; padding: 2.4rem 1.1rem 1rem; background: #f4eeda url(./art/paper2.webp) center / 100% 100%; background-blend-mode: multiply; color: #1d1915; rotate: var(--tilt, -2deg); transform-origin: 50% 0; box-shadow: 0 2px 3px #0006, 6px 14px 20px #0007; overflow-wrap: anywhere; }
+.wishes li:nth-child(3n + 1) { background-image: url(./art/paper1.webp); } .wishes li:nth-child(3n) { background-image: url(./art/paper3.webp); }
 .wishes li:nth-child(4n + 2) { background: linear-gradient(170deg, #f3d64f, #e9c02f); }
 .wishes q { display: block; font: 1.75rem/1 var(--hand); color: #20386e; margin-bottom: 0.6rem; }
 .wishes b { font: 700 0.9rem var(--old); }
@@ -72,6 +74,7 @@
 .envelope::after { content: ""; position: absolute; left: 50%; top: 3.7rem; width: 3.1rem; height: 3.1rem; margin-left: -1.55rem; border-radius: 47% 53% 50% 50% / 52% 46% 54% 48%; background: radial-gradient(circle at 35% 30%, #e2493d, #a5120c 55%, #6f0a06); box-shadow: 0 3px 5px #0008, inset 0 0 0 5px #8d0f09aa; }
 .envelope h2 { font: 700 1.4rem/1.1 var(--old); letter-spacing: 0; margin: 0.8rem 0 0.7rem; }
 .envelope small { display: block; color: #3f2c14; }
+.envelope code, .envelope small, .letter p { font-family: var(--old); }
 .envelope code { margin: 0.3rem 0 0; font-size: 0.8rem; }
 .envelope .main { margin-bottom: 0.9rem; }
 .envelope.open { margin-top: 1.6rem; padding-top: 1.2rem; }

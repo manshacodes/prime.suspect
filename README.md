@@ -115,3 +115,9 @@ Datadog, Grafana and others sell AI incident helpers. Solving once and then runn
 explored by [Microsoft's Azure Networking team](https://arxiv.org/abs/2607.07052). That planted
 logs can fool AI tools is also [known research](https://arxiv.org/abs/2508.06394). Our own additions
 are the live judge challenge and showing exactly which fact exposes a copycat or a fake clue.
+
+## Credits
+
+Typewriter font: [Gabriele Black Ribbon FG](http://fontgrube.de) by Andreas Höfeld and Dave Rakowski, Fontgrube
+(licence in `web/src/fonts/gabriele-licence.txt`). The other fonts come from Fontsource. Pictures are our own; to swap one
+for a photo, see the top of `scripts/art.py`.
