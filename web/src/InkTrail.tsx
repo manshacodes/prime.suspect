@@ -1,13 +1,13 @@
 import { useEffect, useRef } from "react";
 
-const CELL = 11, LIFE = 1.15;
+const CELL = 6, LIFE = 0.7;
 /** Things that turn pale under the trail. Everywhere else the trail prints dark dots on the paper. */
 const PICTURES = ".photo, .shot", DARK = ".desk, .room";
 
 type Mark = { x: number; y: number; at: number };
 type Area = { box: DOMRect; picture: boolean };
 
-/** Moving the pointer leaves printer's dots behind it. They shrink away in about a second. */
+/** Moving the pointer leaves a thin line of printer's dots behind it. They shrink away in about a second. */
 export function InkTrail() {
   const ink = useRef<HTMLCanvasElement>(null), light = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -31,7 +31,7 @@ export function InkTrail() {
         areas = [...find(PICTURES, true), ...find(DARK, false)];
       }
 
-      const reach = Math.max(46, Math.min(92, w * 0.062)), cells = new Map<number, number>(), across = Math.ceil(w / CELL) + 1;
+      const reach = Math.max(12, Math.min(17, w * 0.012)), cells = new Map<number, number>(), across = Math.ceil(w / CELL) + 1;
       for (const m of marks) {
         const age = (now - m.at) / 1000 / LIFE, strength = Math.min(1, age * 14) * (1 - age) ** 1.4;
         for (let j = Math.max(0, Math.ceil((m.y - reach) / CELL)); j * CELL < m.y + reach && j * CELL < h; j++) for (let i = Math.max(0, Math.ceil((m.x - reach) / CELL)); i * CELL < m.x + reach && i < across; i++) {
@@ -41,10 +41,10 @@ export function InkTrail() {
           if (much > (cells.get(key) ?? 0)) cells.set(key, much);
         }
       }
-      dark.fillStyle = "#2a2628"; dark.beginPath();
+      dark.fillStyle = "#2a262899"; dark.beginPath();
       const dots = new Path2D(), faint = new Path2D();
       for (const [key, much] of cells) {
-        const x = (key % across) * CELL, y = Math.floor(key / across) * CELL, r = CELL * 0.4 * Math.sqrt(much);
+        const x = (key % across) * CELL, y = Math.floor(key / across) * CELL, r = CELL * 0.36 * Math.sqrt(much);
         if (r < 0.5) continue;
         const area = areas.find(({ box }) => x > box.left && x < box.right && y > box.top && y < box.bottom);
         if (!area) { dark.moveTo(x + r, y); dark.arc(x, y, r, 0, 7); }
@@ -58,7 +58,7 @@ export function InkTrail() {
         for (const m of marks) {
           if (m.x + reach < box.left || m.x - reach > box.right || m.y + reach < box.top || m.y - reach > box.bottom) continue;
           const age = (now - m.at) / 1000 / LIFE, glow = pale.createRadialGradient(m.x, m.y, 0, m.x, m.y, reach);
-          const strong = 0.34 * Math.min(1, age * 14) * (1 - age);
+          const strong = 0.16 * Math.min(1, age * 14) * (1 - age);
           glow.addColorStop(0, `rgb(238 233 222 / ${strong})`); glow.addColorStop(0.62, `rgb(238 233 222 / ${strong * 0.85})`); glow.addColorStop(1, "rgb(238 233 222 / 0)");
           pale.fillStyle = glow; pale.fillRect(m.x - reach, m.y - reach, reach * 2, reach * 2);
         }
@@ -68,8 +68,10 @@ export function InkTrail() {
     };
     const move = (e: PointerEvent) => {
       if ((e.target as Element).closest?.(".newyear")) return; // the city answers the pointer in its own way
+      // No dots on words, so everything stays easy to read.
+      if ([...(e.target as Element).childNodes ?? []].some((n) => n.nodeType === 3 && n.textContent!.trim())) return;
       const last = marks[marks.length - 1];
-      if (last && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 9) return;
+      if (last && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 6) return;
       marks.push({ x: e.clientX, y: e.clientY, at: performance.now() });
       if (marks.length > 60) marks.shift();
       if (!handle) handle = requestAnimationFrame(draw);
