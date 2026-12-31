@@ -1,5 +1,5 @@
 /* Stands in for the real services in the sample version. It is never part of the real app.
-   Each case was recorded from a test run with mock AI answers; only the waiting is acted. */
+   Each case was recorded from a test run with mock AI answers; only the waiting is acted. The web results are real Tavily answers to the same question, saved on 31 December. */
 import type { Call, Case, Clue, CheckResult, Detective, Judge, Live, SavedCheck, Show, TestCall } from "../api";
 import recorded from "./recorded.json";
 import { openSite, readSite } from "./sites";
@@ -107,7 +107,7 @@ async function act(path: string, body: Record<string, unknown>): Promise<string 
 }
 
 const detective = (): Detective => ({
-  show_is_healthy: !broken, live: live(), connected: { nebius: false, tavily: false, mock: true }, max_ai_calls: 5,
+  show_is_healthy: !broken, live: live(), connected: { nebius: false, tavily: true, mock: true }, max_ai_calls: 5,
   cases, saved_checks: saved, fixes: recorded.fixes, facts: recorded.facts,
 });
 

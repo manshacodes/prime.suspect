@@ -244,12 +244,12 @@ function CaseStep({ c, all, busy, approve, onFixed }: { c: Case; all: Detective;
         <div className="line">
           <h1>{!told ? "Who did it?" : lost || !c.verdict ? "Not sure yet." : fixed ? "Fixed." : done.has("testing") ? "Did it work?" : working ? "Fixing it..." : c.route === "saved" ? "Seen before." : "Got them."}</h1>
           <p>{!told || working ? now?.text ?? "Looking for clues..." : lost || !c.verdict ? "There isn't enough proof, so it won't guess." : <b>{c.verdict.cause}.</b>}</p>
-          <small>{c.route === "saved" ? "AI asked 0 times. A saved check solved it." : mock ? <><mark>Mock AI</mark> Real checks, hand-written AI answers.</> : `AI asked ${c.ai_calls.length} times.`}</small>
+          <small>{c.route === "saved" ? "Nebius asked 0 times. A saved check solved it." : mock ? <><mark>Mock AI</mark> Real checks, hand-written AI answers.</> : `Nebius asked ${c.ai_calls.length} times.`}</small>
         </div>
         <Sureness c={c} all={all} done={done} told={told && !!c.verdict} show={(...to) => setJump({ to })} />
         <Terminal c={c} story={story} done={done} playing={playing} />
         <div>
-          {!told ? <button className="quiet" onClick={finish}>Skip ahead</button>
+          {!told ? <><Helpers c={c} all={all} done={done} now={now?.id} /><button className="quiet" onClick={finish}>Skip ahead</button></>
             : lost || !c.verdict ? <a className="press" href={link("/case")}>See what is missing</a>
             : <>
                 <h2>What the fix does</h2>
@@ -260,6 +260,24 @@ function CaseStep({ c, all, busy, approve, onFixed }: { c: Case; all: Detective;
         </div>
       </div>
     </section>
+  );
+}
+
+/** Who did what so far: our own checks, Tavily and Nebius. Counted from the case as it plays. */
+function Helpers({ c, all, done, now }: { c: Case; all: Detective; done: Set<string>; now?: string }) {
+  const checks = Object.keys(c.results).filter((n) => done.has(n)).length;
+  const prime = c.suspects.find((s) => s.status === "prime");
+  const asked = done.has("sticky") ? c.ai_calls.length : prime && done.has(`s:${prime.name}:settled`) ? c.ai_calls.filter((a) => a.role === "detective").length : done.has("nebius") ? 1 : 0;
+  const rows = [
+    { name: "Its own checks", does: "Look at the website, no AI", count: `${checks} run`, on: !!now && !!c.results[now] },
+    { name: "Tavily", does: "Searches the web for the error", count: !done.has("news") ? "not yet" : c.search?.problem ? "not available" : `${c.search?.results.length} found`, on: now === "news" },
+    { name: "Nebius", does: "Names suspects, then doubts the answer", count: c.route === "saved" ? "not needed" : `${asked} of ${all.max_ai_calls} calls${c.ai_calls.some((a) => a.mock) ? ", mock" : ""}`, on: now === "nebius" || now === "sticky" },
+  ];
+  return (
+    <>
+      <h2>Who is helping</h2>
+      <ul className="helpers">{rows.map((r) => <li key={r.name} className={r.on ? "on" : ""}><b>{r.name}</b> <i>{r.count}</i><span>{r.does}</span></li>)}</ul>
+    </>
   );
 }
 

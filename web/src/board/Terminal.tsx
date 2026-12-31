@@ -6,6 +6,7 @@ type Line = { command: string; output: string; bad?: boolean };
 
 /** The machine's side of the story: the same steps as the board, in raw values. */
 export function Terminal({ c, story, done, playing }: { c: Case; story: Story; done: Set<string>; playing: boolean }) {
+  const mock = c.ai_calls.some((a) => a.mock) ? "mock " : "nebius ";
   const lines = story.beats.filter((b) => done.has(b.id)).flatMap((b): Line[] => {
     const result = c.results[b.id];
     if (result) {
@@ -25,7 +26,8 @@ export function Terminal({ c, story, done, playing }: { c: Case; story: Story; d
     if (step === "false") return [{ command: "verify log_claim", output: "FALSE", bad: true }];
     if (id === "incident") return [{ command: `open case_${String(c.id).padStart(2, "0")}`, output: "calls not connecting", bad: true }];
     if (id === "news") return [{ command: "tavily search", output: c.search?.problem ? "not available" : `${c.search?.results.length} results`, bad: !!c.search?.problem }];
-    if (id === "sticky") return [{ command: "ask sceptic", output: c.sceptic?.holds ? "theory holds" : "objects", bad: !c.sceptic?.holds }];
+    if (id === "nebius") return [{ command: `ask ${mock}detective`, output: c.suspects.length ? `${c.suspects.length} suspects` : "waiting" }];
+    if (id === "sticky") return [{ command: `ask ${mock}sceptic`, output: c.sceptic?.holds ? "theory holds" : "objects", bad: !c.sceptic?.holds }];
     if (id === "verdict") return [{ command: "verdict", output: `proved by ${c.verdict!.proof.length} ${c.verdict!.proof.length === 1 ? "fact" : "facts"}` }];
     if (id === "unsure") return [{ command: "verdict", output: "not enough proof", bad: true }];
     if (id === "order") return [{ command: "approve fix", output: c.verdict?.fix ?? "" }];

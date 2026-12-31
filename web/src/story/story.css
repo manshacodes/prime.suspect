@@ -59,14 +59,17 @@
 .solve { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; color: #ebe6da; background: #141012; }
 .tale.case > header { display: none; } /* the wall needs the whole screen */
 .solve .whole { display: none; }
-.solve .desk { height: 15.4rem; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr) minmax(0, 1.1fr) minmax(0, 1fr); } .solve .desk h1 { font-size: 3.7rem; margin: 0 0 0.5rem; }
+.solve .desk { height: 16.4rem; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr) minmax(0, 1.1fr) minmax(0, 1fr); } .solve .desk h1 { font-size: 3.7rem; margin: 0 0 0.5rem; }
 .solve .desk .calm { display: block; }
 .solve .desk > :first-child p { font: 1.18rem/1.28 var(--old); } .solve .desk .press { font-size: 1.9rem; padding: 0.8rem 1.4rem 0.9rem; margin: 0.2rem 1rem 0.3rem 0; } .solve .press:hover:not(:disabled) { background: #ebe6da; color: #141012; }
+.helpers { list-style: none; margin: 0 0 0.3rem !important; padding: 0; } .helpers li { display: grid; grid-template-columns: 1fr auto; padding: 0.24rem 0; border-top: 1px solid #ebe4d826; transition: background 0.3s, padding 0.3s; }
+.helpers b { font: 1.25rem/1.15 var(--head); font-weight: 400; text-transform: uppercase; } .helpers i { font: 0.95rem/1.3 var(--old); } .helpers span { grid-column: 1 / -1; font-size: 0.95rem; line-height: 1.2; color: #b9ab97; transition: color 0.3s; }
+.helpers .on { background: var(--red); color: #fff; padding-inline: 0.6rem; } .helpers .on span { color: #fff; }
 .solve .lamp { transition: background 0.8s; } .solve .lamp::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 52% 60% at 50% 48%, transparent 38%, #140f0ce0); transition: opacity 1.1s; } .solve.told .lamp::after { opacity: 0; }
 .tale .quiet { border: 0; background: none; color: inherit; padding: 0.4rem 0; font: 400 1.1rem var(--serif); text-decoration: underline; }
 
 /* The test call after the fix */
-.test-call { position: absolute; z-index: 7; left: 0; right: 0; bottom: 17.6rem; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1.8rem; padding: 1.3rem var(--edge) 1.4rem; background: var(--black); color: var(--news); font: 2.6rem/1 var(--head); text-transform: uppercase; rotate: -0.8deg; scale: 1.02 1; box-shadow: 0 1.2rem 2.4rem #0008; transition: background 0.35s; }
+.test-call { position: absolute; z-index: 7; left: 0; right: 0; bottom: 18.6rem; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1.8rem; padding: 1.3rem var(--edge) 1.4rem; background: var(--black); color: var(--news); font: 2.6rem/1 var(--head); text-transform: uppercase; rotate: -0.8deg; scale: 1.02 1; box-shadow: 0 1.2rem 2.4rem #0008; transition: background 0.35s; }
 .test-call i { position: relative; height: 0.5rem; background: radial-gradient(circle at 0.25rem 50%, #f0ebdf 0.24rem, transparent 0.27rem) 0 0 / 1.6rem 100%; }
 .test-call i::after { content: ""; position: absolute; inset: 0; background: #fff; scale: 0 1; transform-origin: 0 50%; }
 .test-call b { font-weight: 400; min-width: 4.4em; }

@@ -218,7 +218,7 @@ export function Sureness({ c, all, done, told, show }: { c: Case; all: Detective
         {told && c.verdict?.saved_check && <Line name="Seen before" at={[`file${c.verdict.saved_check}`]} show={show}>Matches saved check {c.verdict.saved_check}</Line>}
         {told && c.verdict?.proof.slice(0, 2).map((f) => <Line key={f} name="Proof" at={[f.split(".")[0]]} show={show}>{plain(all, f)}: <b>{yes(factNow(c, f))}</b></Line>)}
         {!!lies && <Line name="False clues" at={["app_logs"]} show={show}>{lies} log {lies === 1 ? "claim" : "claims"} thrown out</Line>}
-        {told && c.sceptic && <Line name="Second look" at={["sticky"]} show={show}>{c.sceptic.holds ? "No better answer found" : "Has an objection"}</Line>}
+        {told && c.sceptic && <Line name="Second look" at={["sticky"]} show={show}>{c.ai_calls.some((a) => a.mock) ? "Mock, no real challenge yet" : c.sceptic.holds ? "No better answer found" : "Has an objection"}</Line>}
       </ul>
     </div>
   );

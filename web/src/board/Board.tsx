@@ -106,7 +106,7 @@ export function Board({ c, all, story, done, focus, jump, near = 1.12 }: {
       before = t;
       const cam = camera.current;
       const w = view.current.clientWidth, h = view.current.clientHeight + cam.menu;
-      const ease = still ? 1 : 1 - Math.exp(-dt * (near > 1.5 ? 5.2 : 3.8));
+      const ease = still ? 1 : 1 - Math.exp(-dt * (near > 1.5 ? 6.5 : 3.8));
       cam.x += (cam.tx - cam.x) * ease;
       cam.y += (cam.ty - cam.y) * ease;
       cam.z += (cam.tz - cam.z) * ease;
@@ -244,6 +244,7 @@ function nameOf(p: Paper): string {
     case "news": return "Web search by Tavily";
     case "sticky": return "The sceptic";
     case "order": return "The repair order";
+    case "nebius": return "The question to Nebius";
     default: return p.result.about;
   }
 }

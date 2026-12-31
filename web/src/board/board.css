@@ -68,11 +68,11 @@
 .fact strong.none { font-size: 46px; }
 
 .news { --sheet: url(../art/sheet1.webp); padding: 48px 46px; }
-.news h3 { font-size: 44px; } .news p, .news li { font-size: 22px; }
-.sticky { --sheet: url(../art/sheet4.webp); padding: 48px 46px; text-align: center; }
-.sticky h3 { font: 700 46px/1 var(--serif); text-transform: none; border-bottom: 2px solid; padding-bottom: 9px; }
-.leader { font: 500 21px/1.2 var(--label); text-transform: uppercase; letter-spacing: 0.06em; border-block: 3px solid; padding: 1px 3px; }
-.sticky p { font-size: 24px; line-height: 1.14; }
+.news h3 { font-size: 40px; } .news li a { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .news p, .news li { font-size: 22px; }
+.sticky, .nebius { --sheet: url(../art/sheet4.webp); padding: 44px 42px; } .nebius { --sheet: url(../art/sheet2.webp); }
+.nebius h3 { font-size: 50px; } .sticky h3 { font: 700 44px/1 var(--serif); text-transform: none; border-block: 2px solid; padding: 7px 0 10px; }
+.sticky p, .nebius p { font-size: 23px; line-height: 1.16; } .sticky small, .nebius small { display: block; font: 18px/1.25 var(--old); max-width: 200px; color: #4d4442; }
+.sticky .stamp, .nebius .stamp { width: 190px; right: 2px; bottom: -26px; }
 
 .order { --sheet: url(../art/sheet1.webp); padding: 48px 52px; } .order h3 { font-size: 56px; } .order p { font-size: 25px; }
 .order .stamp { width: 280px; right: 10px; bottom: -40px; }
