@@ -2,6 +2,7 @@
 
 import asyncio
 import os
+import time
 
 import httpx
 
@@ -21,6 +22,11 @@ PUBLIC_ERRORS = {
 OFFICIAL_DOCS = {"Redis": "redis.io/docs/latest/develop", "PostgreSQL": "postgresql.org/docs/current"}
 MAX_RESULTS = 4
 GOOD_MATCH = 0.6  # Tavily's own score, 0 to 1. Weaker pages from the manuals are usually off topic.
+KEEP_FOR = 24 * 3600  # seconds. The guides for one public error do not change within a day, so we pay for them once.
+PATIENCE = 8  # seconds. A search normally takes one or two, and a case must not wait for a slow web service.
+
+
+found: dict[str, tuple[float, dict]] = {}
 
 
 def connected() -> bool:
@@ -56,10 +62,12 @@ def merge(official: list[dict], web: list[dict]) -> list[dict]:
 
 async def search(error: str) -> dict:
     """Two searches at once: the maker's own docs, and the open web to fill the gaps."""
+    if error in found and time.monotonic() - found[error][0] < KEEP_FOR:
+        return found[error][1]
     query = f"{error} cause and fix"
     docs = OFFICIAL_DOCS[error.split()[0]]
 
-    async with httpx.AsyncClient(timeout=20) as http:
+    async with httpx.AsyncClient(timeout=PATIENCE) as http:
         async def ask(**only) -> list[dict]:
             answer = await http.post(
                 os.environ.get("TAVILY_URL", URL),
@@ -70,4 +78,7 @@ async def search(error: str) -> dict:
             return answer.json()["results"]
 
         official, web = await asyncio.gather(ask(include_domains=[docs]), ask())
-    return {"query": query, "results": merge(official, web)}
+    answer = {"query": query, "results": merge(official, web)}
+    if answer["results"]:
+        found[error] = (time.monotonic(), answer)
+    return answer

@@ -57,6 +57,8 @@ services:
     command: uvicorn inspector.app:app --host 0.0.0.0 --port 8000
     environment:
       TAVILY_API_KEY: ${TAVILY_API_KEY:-}
+      WATCH_FILE: /data/watched.json
+    volumes: ["watched:/data"]
     networks: [outside]
 
   # Knows the answer. It sits on its own networks, away from the detective, and
@@ -103,4 +105,5 @@ networks:
   outside:
 
 volumes:
+  watched:  # the websites on the watch list
   pgdata3:  # a new name, so older copies start with the new database setup

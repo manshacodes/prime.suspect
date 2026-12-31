@@ -158,7 +158,7 @@ CHECKS = {
         ),
         Check(
             "front_of_queue", "Look at the oldest waiting call",
-            {"oldest_call_readable": "nothing broken is blocking the front of the queue"}, front_of_queue,
+            {"oldest_call_readable": "the first call in the queue can be read"}, front_of_queue,
         ),
         Check(
             "worker_alive", "Look for the worker's latest heartbeat",

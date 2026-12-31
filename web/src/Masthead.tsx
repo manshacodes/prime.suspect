@@ -7,8 +7,7 @@ export const SAMPLE = import.meta.env.MODE === "sample";
 export const link = (path: string) => (SAMPLE ? `#${path.slice(1) || "story"}` : path);
 export const pathNow = () => (SAMPLE ? `/${location.hash.slice(1).split("?")[0] || "story"}` : location.pathname);
 
-// The sample version has no server, so it cannot check real websites.
-const TABS = [["/party", "The party"], ["/room", "Control room"], ["/case", "Case file"], ...(SAMPLE ? [] : [["/website", "Any website"]]), ["/judge", "Judge"]];
+const TABS = [["/party", "The party"], ["/room", "Control room"], ["/case", "Case file"], ["/website", "Any website"], ["/watch", "The watch"], ["/judge", "Judge"]];
 
 /** The menu: the name of the paper and three scraps you can pull on. */
 export function Masthead({ path }: { path: string }) {

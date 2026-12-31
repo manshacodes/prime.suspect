@@ -6,6 +6,15 @@ import { pictureOf } from "../looks";
 import { CutOut, Marker, Row, Stamp } from "../print";
 import type { Paper } from "./story";
 
+/** Which model answered. A mock is stamped, so nobody can take it for AI. */
+function Receipt({ c, role }: { c: Case; role: string }) {
+  const call = c.ai_calls.find((a) => a.role === role);
+  if (!call) return null;
+  return call.mock
+    ? <><small>No Nebius key yet, so this answer was written by hand.</small><Stamp text="Mock" /></>
+    : <small>{call.model.split("/").pop()}, {call.seconds} s</small>;
+}
+
 /** What is printed, typed or drawn on each clipping. */
 export function PaperFace({ p, c, all, done }: { p: Paper; c: Case; all: Detective; done: Set<string> }) {
   switch (p.kind) {
@@ -110,18 +119,42 @@ export function PaperFace({ p, c, all, done }: { p: Paper; c: Case; all: Detecti
       return (
         <>
           <Row left="Foreign desk" right="Found by Tavily" />
-          <h3>{c.search!.query}</h3>
+          <h3>{c.search!.query.replace(/ cause and fix$/, "")}</h3>
           {c.search!.problem && <p>{c.search!.problem}</p>}
           <ul>{c.search!.results.slice(0, 3).map((r) => <li key={r.url}><a href={r.url} target="_blank" rel="noreferrer">{r.title}</a>{r.official && " (official)"}</li>)}</ul>
         </>
       );
 
+    case "nebius":
+      return (
+        <>
+          <Row left="By wire" right="Nebius" />
+          <h3>Who could have done it?</h3>
+          <p>It gets: the check results and the logs{c.search?.results.length ? ", with what Tavily found" : ""}.</p>
+          <p><b>{c.suspects.length ? `Answer: ${c.suspects.length} suspects, and which checks to run.` : "Waiting for the answer..."}</b></p>
+          <Receipt c={c} role="detective" />
+        </>
+      );
+
+    case "order": {
+      const fix = all.fixes[c.verdict?.fix ?? ""];
+      return (
+        <>
+          <Row left="Repair order" right={`Case ${c.id}`} />
+          <h3>{fix?.label}</h3>
+          <p>{fix?.does}</p>
+          <Stamp text="Approved" />
+        </>
+      );
+    }
+
     case "sticky":
       return (
         <>
-          <b className="leader">Comment</b>
-          <h3>The Sceptic</h3>
+          <Row left="Second opinion" right="Nebius" />
+          <h3>Is that really true?</h3>
           <p>{p.text}</p>
+          <Receipt c={c} role="sceptic" />
         </>
       );
   }

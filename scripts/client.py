@@ -12,7 +12,7 @@ def call(path: str, body: dict | None = None, method: str = "GET"):
     request = urllib.request.Request(
         BASE + path, method=method,
         data=json.dumps(body).encode() if body is not None else None,
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "application/json", "Cookie": "visitor=script"},
     )
     with urllib.request.urlopen(request, timeout=30) as answer:
         text = answer.read()

@@ -58,7 +58,7 @@ def test_search_results_must_be_about_this_site():
     assert not official(r("Is GitHub down?", "https://isdown.app/status/github"), "github.com")
     assert not about_this_site(r("Top 10 laptops", "https://github.com/x"), "github.com")
     assert not about_this_site(r("Portal is down", "https://other.com/"), "iitd.ac.in")
-    assert not about_this_site(r("Outage: 3 builds broken", "https://other.com/"), "broken.example")
+    assert not about_this_site(r("Outage: 3 builds broken", "https://brokentoday.com/"), "broken.example")
 
 
 # The practice network -------------------------------------------------------------------------------
@@ -170,6 +170,17 @@ def test_healthy(net):
     assert case["state"] == "warning" and "without https" in case["verdict"]["warnings"][0]
     assert {s["status"] for s in case["verdict"]["suspects"] if s["id"] != "domain"} == {"cleared"}
     assert suspect(case, "domain")["status"] == "unknown"  # no public record in the practice network
+
+
+def test_says_what_each_check_saw(net):
+    net.dns["shop.example"] = HERE
+    net.pages = {"/": (200, {}, "<title>Shop</title>")}
+    case = solve(net, cert=make_cert(["shop.example"], (-90, -3), net.root))
+    seen = {s["id"]: s for s in case["steps"]}
+    assert seen["names"]["lines"] == ["Cloudflare knows the name", "Google knows the name", "It leads to 127.0.0.1"]
+    assert seen["certificate"]["mark"] == "bad" and seen["certificate"]["lines"][-1] == "A browser would say: certificate has expired"
+    assert [line[:7] for line in seen["page"]["lines"]] == ["Visit 1", "Visit 2", "Visit 3", "Its tit", "Opened "]
+    assert seen["page"]["speed"]["mark"] == "clear"
 
 
 def test_healthy_and_redirects_to_https(net):
@@ -346,3 +357,12 @@ def test_name_that_changes_to_a_private_address(net):
     net.pages = {"/": (200, {}, "secret")}
     solve(net)
     assert not net.asked
+
+
+def test_a_public_link_stops_searching_at_its_daily_limit(monkeypatch):
+    monkeypatch.setattr(service.web_search, "DAILY", 2)
+    monkeypatch.setattr(service.web_search, "asked", {"day": 0, "times": 0})
+    service.web_search.spend()
+    service.web_search.spend()
+    with pytest.raises(ValueError):
+        service.web_search.spend()

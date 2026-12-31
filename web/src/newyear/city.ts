@@ -28,7 +28,7 @@ const R = (a = 0, b = 1) => a + (b - a) * ((seed = (seed * 16807) % 2147483647) 
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 
 export async function buildCity(still: boolean) {
-  await document.fonts.load("800 100px 'Archivo Variable'");
+  await document.fonts.load("800 condensed 100px 'Archivo Variable'", "0123456789:");
   const renderer = new T.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
   renderer.toneMapping = T.NoToneMapping;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(24, 1, 60, 6000);
@@ -167,12 +167,19 @@ export async function buildCity(still: boolean) {
   let mood: Mood = "ready", since = 0, near = 0, nearFrom = 0, nearTo = 0, nearAt = -99, waveAt = -99, time = 0, last = 0, frame = 0, slow = 0, picked = 0, waiting = 0;
   const mouse = { x: 0, y: 0, tx: 0, ty: 0, on: 0, ton: 0, px: -9999, py: 0 };
 
+  // Letters are placed and measured one by one, because Safari's canvas ignores fontStretch and letterSpacing.
+  const type = (size: number) => `800 condensed ${size}px "Archivo Variable"`;
+  const steps = (words: string, size: number) => { pen.font = type(size); return [...words].map((c) => pen.measureText(c).width - size * 0.032); };
+  const sum = (widths: number[]) => widths.reduce((a, b) => a + b, 0);
   function writeClock() {
-    const size = Math.min(H * 0.62, (W * 0.92) / 1.98), dpr = ratio; // the size at which "11:52" fits
-    pen.font = `800 ${size}px "Archivo Variable"`; board.width = Math.ceil(size * 2.3 * dpr); board.height = Math.ceil(size * dpr);
-    pen.setTransform(dpr, 0, 0, dpr, 0, 0); pen.font = `800 ${size}px "Archivo Variable"`; pen.fontStretch = "condensed"; pen.letterSpacing = `${-size * 0.032}px`; pen.fillStyle = "#fff"; pen.fillText(text, 0, size * 0.92);
+    const most = Math.max(sum(steps("00:00", 100)), sum(steps(text, 100))) / 100; // how wide the widest time is, for its height
+    const size = Math.min(H * 0.62, (W * 0.94) / most), dpr = ratio, moves = steps(text, size), pad = size * 0.06, wide = sum(moves) + pad * 2;
+    board.width = Math.ceil(wide * dpr); board.height = Math.ceil(size * dpr);
+    pen.setTransform(dpr, 0, 0, dpr, 0, 0); pen.font = type(size); pen.fillStyle = "#fff";
+    let x = pad;
+    [...text].forEach((c, i) => { pen.fillText(c, x, size * 0.92); x += moves[i]; });
     face.dispose(); face.needsUpdate = true;
-    clockBox.value.set(W > 700 ? W * 0.022 : W * 0.02, H * (W > 700 ? 0.6 : 0.535) - size * 0.92, size * 2.3, size);
+    clockBox.value.set(W * (W > 700 ? 0.022 : 0.02) - pad, H * (W > 700 ? 0.6 : 0.535) - size * 0.92, wide, size);
   }
   function resize() {
     if (!holder) return;

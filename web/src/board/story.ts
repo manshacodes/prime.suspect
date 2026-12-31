@@ -12,7 +12,9 @@ type Look =
   | { kind: "memo"; result: CheckResult }
   | { kind: "fact"; result: CheckResult }
   | { kind: "news" }
-  | { kind: "sticky"; text: string };
+  | { kind: "sticky"; text: string }
+  | { kind: "order" }
+  | { kind: "nebius" };
 
 /** x is the middle of the clipping and y its top edge. */
 export type Paper = { id: string; x: number; y: number; w: number; h: number; tilt: number } & Look;
@@ -56,7 +58,7 @@ export function tell(c: Case, all: Detective): Story {
   // 1. Old answers are tried first, with no AI.
   c.saved_tried.forEach((tried, i) => {
     const id = `file${tried.id}`;
-    papers.push({ id, kind: "file", tried, x: 500 + i * 90, y: 60 + i * 66, w: 620, h: 420, tilt: -2.6 + i * 3.4 });
+    papers.push({ id, kind: "file", tried, x: 335 + i * 60, y: 60 + i * 66, w: 620, h: 420, tilt: -2.6 + i * 3.4 });
     threads.push({ id: `t-${id}`, from: "incident", to: id, after: id, cut: tried.matched ? undefined : `${id}:stamp` });
     beat(id, [id, "incident"], `Looks like an old case. Trying saved check ${tried.id}, with no AI.`, 1100);
     [...new Set(tried.compared.map((f) => checkOf(f.fact)))].forEach((n) => pinCheck(n));
@@ -69,7 +71,17 @@ export function tell(c: Case, all: Detective): Story {
   order.filter((n) => !settling.has(n)).forEach((n) => pinCheck(n, true));
   if (c.search) {
     papers.push({ id: "news", kind: "news", x: 2660, y: 55, w: 560, h: 440, tilt: 2.4 });
-    beat("news", ["news"], c.search.problem ?? "Tavily searched the web for the public error.", 1100);
+    beat("news", ["news"], c.search.problem ?? `Tavily searched the web for this error and found ${c.search.results.length} ${c.search.results.length === 1 ? "page" : "pages"}.`, 2300);
+  }
+
+  // The AI is asked once the first look is over. Its clipping goes up while the answer is still on its way.
+  // While there is no key, every sentence says that a mock stands in for Nebius.
+  const mock = (role: string) => (c.ai_calls.length ? c.ai_calls.some((a) => a.role === role && a.mock) : all.connected.mock);
+  const asked = c.ai_calls.some((a) => a.role === "detective");
+  const asking = c.route === "ai" && c.state === "investigating" && ["recent_releases", "app_logs", "send_path"].every((n) => c.results[n]);
+  if (asked || asking) {
+    papers.push({ id: "nebius", kind: "nebius", x: 838, y: 78, w: 400, h: 430, tilt: 2.2 });
+    beat("nebius", ["nebius"], mock("detective") ? "Nebius names the suspects here. A mock answer stands in for now." : "Nebius is asked who could have done it.", 2500);
   }
 
   // 3. Suspects go up, and real facts clear them.
@@ -109,8 +121,8 @@ export function tell(c: Case, all: Detective): Story {
   // 5. The verdict.
   const prime = c.suspects.find((s) => s.status === "prime");
   if (c.sceptic && prime) {
-    papers.push({ id: "sticky", kind: "sticky", text: c.sceptic.strongest_objection, x: 2205, y: 110, w: 350, h: 350, tilt: -3.2 });
-    beat("sticky", [`s:${prime.name}`, "sticky"], c.sceptic.holds ? "The sceptic tried to break the theory and could not." : "The sceptic objects.", 1200);
+    papers.push({ id: "sticky", kind: "sticky", text: c.sceptic.strongest_objection, x: 2200, y: 70, w: 380, h: 420, tilt: -3.2 });
+    beat("sticky", [`s:${prime.name}`, "sticky"], mock("sceptic") ? "Nebius tries to prove the answer wrong here. A mock stands in for now." : c.sceptic.holds ? "Nebius is asked again, to prove the answer wrong. It could not." : "Nebius is asked again, to prove the answer wrong. It objects.", 2500);
   }
   const answer = prime ? `s:${prime.name}` : "answer";
   if (c.verdict && !prime) {
