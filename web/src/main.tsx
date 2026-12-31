@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { CasePage } from "./CasePage";
 import { useEffect, useState } from "react";
+import { InkTrail } from "./InkTrail";
 import { JudgePage } from "./JudgePage";
 import { Masthead, pathNow, SAMPLE } from "./Masthead";
 import { ReportPage } from "./ReportPage";
@@ -24,7 +25,7 @@ function App() {
   }, []);
   const Page = pages[path as keyof typeof pages] ?? pages["/"];
   // The story guides people by itself. The menu comes with every other page.
-  return <>{Page !== StoryPage && <Masthead path={path} />}<Page /></>;
+  return <>{Page !== StoryPage && <Masthead path={path} />}<Page />{Page !== ShowPage && <InkTrail />}</>;
 }
 
 // The sample version answers every request inside the browser, with cases recorded from a test run.

@@ -65,6 +65,8 @@ export function StoryPage() {
     setSealed(false);
   });
 
+  // Some faults need a second to bite. If this call still slipped through, dial again until one gets stuck.
+  useEffect(() => { if (step === "outage" && phone.connected) phone.call(); }, [step, phone.connected]);
   // The alarm turns the page by itself, once the stuck call has been seen.
   useEffect(() => {
     if (step !== "outage" || !c) return;
@@ -148,7 +150,7 @@ export function StoryPage() {
       {step === "outage" && (
         <Sheet>
           <h1>Calling Mum...</h1>
-          <Cord state={phone.connected ? "connected" : phone.stuck || c ? "stuck" : "calling"} />
+          <Cord state={phone.stuck || c ? "stuck" : "calling"} />
           <p aria-live="polite">{c ? "Nobody asked for help. Prime Suspect was already watching." : "Almost midnight, and nobody can get through."}</p>
           {c ? <Stamp text="Alarm" /> : <small>Its test calls are failing too. The alarm goes off in a few seconds.</small>}
         </Sheet>
