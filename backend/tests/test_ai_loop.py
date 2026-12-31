@@ -13,6 +13,7 @@ READINGS = {
     "send_path": {"web_accepts_wishes": True},
     "wish_queue": {"queue_growing": True},
     "worker_alive": {"worker_running": True},
+    "front_of_queue": {"oldest_wish_readable": True},
     "queue_routing": {"queue_names_match": False},
     "redis_memory": {"memory_full": False},
     "database": {"database_answers": True, "connections_exhausted": False, "database_read_only": False},

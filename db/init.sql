@@ -39,7 +39,7 @@ CREATE TABLE stage (
 INSERT INTO stage (midnight_at) VALUES (now() + interval '10 minutes');
 INSERT INTO releases (title, config) VALUES (
     'Opening night',
-    '{"worker_queue": "wishes", "fx_frames": 50, "fx_ttl_seconds": 60, "banner": "Send a wish into 2027"}'
+    '{"worker_queue": "wishes", "fx_frames": 50, "fx_ttl_seconds": 60, "wall_screens": 2, "banner": "Send a wish into 2027"}'
 );
 
 -- The detective's own notebook ---------------------------------------------
@@ -66,7 +66,7 @@ CREATE TABLE casefile.saved_checks (
 -- Who may do what -----------------------------------------------------------
 -- These passwords only work inside the private Docker network. No database
 -- port is published to the host.
-CREATE ROLE show_app  LOGIN PASSWORD 'show';
+CREATE ROLE show_app  LOGIN PASSWORD 'show' CONNECTION LIMIT 20;
 CREATE ROLE detective LOGIN PASSWORD 'detective';   -- can look, cannot touch
 CREATE ROLE operator  LOGIN PASSWORD 'operator';    -- used only after a person approves
 CREATE ROLE judge     LOGIN PASSWORD 'judge' SUPERUSER;
@@ -75,7 +75,12 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON wishes, service_status, app_logs TO show
 GRANT SELECT ON releases, stage TO show_app;
 GRANT USAGE ON SEQUENCE app_logs_id_seq TO show_app;
 
-GRANT SELECT ON wishes, releases, service_status, app_logs TO detective;
+-- Only counts connections. It shows nothing about what they are doing.
+CREATE VIEW show_connections AS
+    SELECT (SELECT count(*) FROM pg_stat_activity WHERE usename = 'show_app') AS used,
+           (SELECT rolconnlimit FROM pg_roles WHERE rolname = 'show_app') AS allowed;
+
+GRANT SELECT ON wishes, releases, service_status, app_logs, show_connections TO detective;
 GRANT USAGE ON SCHEMA casefile TO detective;
 GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA casefile TO detective;
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA casefile TO detective;

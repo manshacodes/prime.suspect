@@ -242,7 +242,7 @@ class Investigator:
                             await self.check(settle)
                             continue
 
-                todo = [n for n in turn["next_checks"] if n not in case["results"]][:3]
+                todo = [n for n in turn["next_checks"] if n not in case["results"]][:4]
                 asked_for.update(turn["next_checks"])
                 if todo:
                     await self.check(*todo)

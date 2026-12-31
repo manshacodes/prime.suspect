@@ -18,6 +18,7 @@ import psycopg
 from redis.exceptions import RedisError
 
 from common.clients import row, rows
+from show.common import PUBLISH_QUEUE, read_wish
 
 
 @dataclass
@@ -53,6 +54,18 @@ async def wish_queue(t: Tools):
     return {"waiting": before, "waiting_5s_later": after}, {"queue_growing": after > before}
 
 
+async def front_of_queue(t: Tools):
+    oldest = await t.redis.lindex(PUBLISH_QUEUE, -1)
+    problem = None
+    try:
+        if oldest is not None:
+            read_wish(oldest)
+    except ValueError as error:
+        problem = str(error)
+    # Say what is wrong with it, but never show what somebody wished for.
+    return {"a_wish_is_waiting": oldest is not None, "problem": problem}, {"oldest_wish_readable": not problem}
+
+
 async def queue_routing(t: Tools):
     found = {
         r["service"]: r["detail"]
@@ -78,15 +91,13 @@ async def worker_alive(t: Tools):
 async def database(t: Tools):
     r = await row(
         t.db,
-        """SELECT (SELECT count(*) FROM pg_stat_activity) AS used,
-                  current_setting('max_connections')::int AS allowed,
-                  pg_is_in_recovery() AS read_only""",
+        "SELECT used, allowed, pg_is_in_recovery() AS read_only FROM show_connections",
     )
     return (
-        {"connections": r["used"], "connection_limit": r["allowed"]},
+        {"connections_the_show_uses": r["used"], "its_limit": r["allowed"]},
         {
             "database_answers": True,
-            "connections_exhausted": r["used"] >= r["allowed"] - 3,
+            "connections_exhausted": r["used"] >= r["allowed"] - 1,
             "database_read_only": r["read_only"],
         },
     )
@@ -146,6 +157,10 @@ CHECKS = {
             {"queue_growing": "wishes are piling up unread in the queue"}, wish_queue,
         ),
         Check(
+            "front_of_queue", "Look at the oldest waiting wish",
+            {"oldest_wish_readable": "nothing broken is blocking the front of the queue"}, front_of_queue,
+        ),
+        Check(
             "worker_alive", "Look for the worker's latest heartbeat",
             {"worker_running": "the worker sent a heartbeat in the last 10 seconds"}, worker_alive,
         ),
@@ -165,7 +180,7 @@ CHECKS = {
             "database", "Check that the database answers and has free connections",
             {
                 "database_answers": "the database answered a query",
-                "connections_exhausted": "no free database connections are left",
+                "connections_exhausted": "the show has no free database connections left",
                 "database_read_only": "the database refuses writes",
             },
             database,

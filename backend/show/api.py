@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Literal
 
+import psycopg
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from redis.exceptions import RedisError
@@ -17,8 +18,9 @@ from show.common import PUBLISH_QUEUE, beat, live_config, log
 
 FRAME_BYTES = 64 * 1024
 
-db = postgres()
+db = postgres(keep_open=4)
 cache = redis()
+screens: list[psycopg.AsyncConnection] = []  # one open connection for each big screen
 
 
 async def warm_firework_frames() -> str | None:
@@ -37,16 +39,30 @@ async def warm_firework_frames() -> str | None:
     return None
 
 
+async def connect_wall_screens() -> str | None:
+    """Open or close connections until there is one for each configured big screen."""
+    wanted = (await live_config(db))["wall_screens"]
+    while len(screens) > wanted:
+        await screens.pop().close()
+    try:
+        while len(screens) < wanted:
+            screens.append(await psycopg.AsyncConnection.connect(os.environ["DATABASE_URL"], autocommit=True))
+    except psycopg.OperationalError as error:
+        return f"could not connect screen {len(screens) + 1} of {wanted}: {str(error).split('FATAL:')[-1].strip()}"
+    return None
+
+
 async def housekeeping() -> None:
     last_error_at = 0.0
     loop = asyncio.get_running_loop()
     while True:
         try:
             await beat(db, "web", {"publishes_to": PUBLISH_QUEUE})
-            problem = await warm_firework_frames()
-            if problem and loop.time() - last_error_at > 10:
+            problems = [await warm_firework_frames(), await connect_wall_screens()]
+            if any(problems) and loop.time() - last_error_at > 10:
                 last_error_at = loop.time()
-                await log(db, "web", "warning", problem)
+                for problem in filter(None, problems):
+                    await log(db, "web", "warning", problem)
         except Exception as error:  # keep the show alive whatever happens here
             print("housekeeping:", type(error).__name__, error)
         await asyncio.sleep(2)

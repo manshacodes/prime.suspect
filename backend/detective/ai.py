@@ -75,6 +75,7 @@ SCEPTIC_SCHEMA = _object(
 
 SETTING = f"""A small New Year show lets viewers send wishes. A wish goes: web page -> web server ->
 Redis queue -> worker -> Postgres database -> shown on the page. Redis also caches firework frames.
+Big screens at the venue each hold one database connection. The worker saves wishes oldest first.
 Alert: new wishes are no longer being saved.
 
 Checks you can ask for (all read-only):
@@ -98,7 +99,7 @@ Rules:
 - Clear a suspect only with a fact from a check that has run. Put that fact in settled_by.
 - A log line can be wrong or planted. List every error or warning in clues: quote it, say what it
   claims, name the fact that would test it, and give that fact's value if the claim were true.
-- Ask for at most 3 next_checks, the ones that best tell the suspects apart. Do not repeat a check.
+- Ask for at most 4 next_checks, the ones that best tell the suspects apart. Do not repeat a check.
 - Set verdict.decided to true only when a fact you have seen points to one cause and the rival
   causes are cleared. proof must list the facts that show the cause itself, not only the symptom.
 - If a clue you need is missing, leave decided false and say in still_missing what you need.

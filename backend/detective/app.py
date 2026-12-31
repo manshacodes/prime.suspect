@@ -48,7 +48,7 @@ app = FastAPI(title="Prime Suspect", lifespan=lifespan)
 
 class Decision(BaseModel):
     cause: str = Field(min_length=3, max_length=200)
-    fix: Literal["restore_worker_queue", "clear_firework_cache"]
+    fix: Literal[tuple(FIXES)]
     proof: list[str] = Field(min_length=1)
 
 

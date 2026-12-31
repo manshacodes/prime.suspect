@@ -65,7 +65,7 @@ Redis or PostgreSQL docs and the open web at the same time, and lists good offic
 The results go to the detective as evidence and appear in the case with links.
 
 A log line is never sent. It can only select one of a few fixed searches, so private text
-cannot leak. The wrong-queue fault has no public error, so no search runs there.
+cannot leak. The wrong-queue and stuck-wish faults have no public error, so no search runs there.
 
 ## How it is built
 
@@ -78,12 +78,20 @@ browser -> web (nginx) -> show -> Redis queue -> worker -> Postgres
 | Folder | What is in it |
 |---|---|
 | `backend/show` | the web server and the worker |
-| `backend/judge` | the two real faults and the sealed envelope |
+| `backend/judge` | the four real faults and the sealed envelope |
 | `backend/detective` | alarm, checks, AI, search, saved checks, fixes |
 | `web/src` | the three screens, in React and TypeScript. Colours are at the top of `style.css`, headlines and pictures in `looks.ts` |
 
-**The two faults** look the same to viewers. In one, firework frames with no expiry fill Redis, so
-it refuses new wishes. In the other, a release points the worker at the wrong queue.
+**The four faults** look the same to viewers: wishes stop.
+
+| Fault | What really happens | The fix, after a person approves |
+|---|---|---|
+| Redis is full | firework frames with no expiry fill its memory, so it refuses new wishes | clear the frames and undo the setting |
+| Wrong queue | a release points the worker at a queue nobody writes to | point it back |
+| No database connections | a release opens a connection for 60 big screens and hits the limit of 20 | undo the number of screens |
+| Stuck wish | one wish in an old format sits at the front, and the worker retries it forever | move it to a separate list, deleting nothing |
+
+The worker removes a wish from the queue only after saving it, so an outage does not lose waiting wishes.
 
 **The sealed envelope** shows a SHA-256 code of the judge's choice before the investigation
 starts, so anyone can check afterwards that the answer was not changed.
@@ -97,7 +105,8 @@ cd backend && pip install -r requirements-dev.txt && python -m pytest
 These test our own rules with a scripted stand-in for the AI. Two scripts use the running app:
 
 - `NEBIUS_MOCK=off docker compose up -d`, then `python scripts/rehearse.py`, breaks and fixes the show
-  for real, with no AI and no keys. With the mock on, `rehearse.py frame` tests planted log lines.
+  for real, with no AI and no keys. With the mock on, `rehearse.py frame` tests planted log lines
+  and `rehearse.py every` solves and repeats all four faults.
 - `python scripts/trials.py --runs 9` scores the real AI on hidden faults. **It has not been run yet**,
   because Nebius access is still pending. There is no accuracy score to report until then.
 
@@ -105,7 +114,7 @@ These test our own rules with a scripted stand-in for the AI. Two scripts use th
 
 - One solved case is little evidence for a permanent check. We reduce the risk by saving only facts
   that changed after the fix, and by retiring a check if its fix ever fails.
-- There are two faults and nine checks. It would need checks written for any other system.
+- There are four faults and ten checks. It would need checks written for any other system.
 - The judge page has no login, so do not put it on the public internet as it is.
 - The passwords in the config files are for this demo only.
 
