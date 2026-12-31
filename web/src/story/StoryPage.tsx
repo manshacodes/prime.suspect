@@ -4,10 +4,9 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { type Case, type Detective, type Judge, post, type Show, useAction, usePoll } from "../api";
 import wall from "../art/newsprint.webp";
-import { Board, useStory } from "../board/Board";
-import "../board/board.css";
+import { useStory } from "../board/Board";
 import { Terminal } from "../board/Terminal";
-import { Sureness } from "../CasePage";
+import "../board/board.css";
 import "../judge.css";
 import { ART } from "../looks";
 import { link, SAMPLE } from "../Masthead";
@@ -16,8 +15,11 @@ import { Copycat, refusedIn } from "../moments/Copycat";
 import { Stopped } from "../moments/Stopped";
 import { clockOf, NewYear, warmUp } from "../newyear/NewYear";
 import { RoomPage } from "../RoomPage";
+import { Evidence } from "./Evidence";
+import { Lineup } from "./Lineup";
 import { usePhone } from "./Phone";
 import "./story.css";
+import "./lineup.css";
 import { walk } from "./walk";
 
 const FAULTS = [
@@ -219,69 +221,47 @@ function Sheet({ children }: { children: ReactNode }) {
 
 const FIXING = ["fixing", "verifying", "resolved"];
 
-/** The whole wall plays the case, clipping by clipping, with the machine's own list under it. One button fixes it. */
+/** The case plays one step at a time, and ends on the culprit, the proof and one button. The rest is behind "See the evidence". */
 function CaseStep({ c, all, busy, approve, onFixed }: { c: Case; all: Detective; busy: boolean; approve: () => void; onFixed: () => void }) {
-  const { story, done, now, look, playing, finish } = useStory(c, all, walk, true);
-  const [jump, setJump] = useState<{ to: string[] } | null>(null);
+  const { story, done, now, playing, finish } = useStory(c, all, walk, true);
+  const [open, setOpen] = useState(false);
   const mock = c.ai_calls.some((a) => a.mock);
   const working = FIXING.includes(c.state);
   const told = working || (!playing && c.state !== "investigating") || (done.has("verdict") && !!c.verdict);
-  const lost = c.state === "not_sure" || c.state === "needs_person";
+  const lost = c.state === "not_sure" || c.state === "needs_person" || !c.verdict;
   const fixed = done.has("solved");
-  // A phone is too narrow for the whole wall, so it ends on the culprit.
-  const prime = c.suspects.find((s) => s.status === "prime");
-  const focus = told && !working && prime && matchMedia("(max-width: 700px)").matches ? { id: "culprit", focus: [`s:${prime.name}`] } : look;
 
   const leave = useRef(onFixed);
   leave.current = onFixed;
   useEffect(() => {
-    if (!fixed) return;
+    if (!fixed || open) return; // nobody is pulled away from the evidence
     const timer = setTimeout(() => leave.current(), 3000);
     return () => clearTimeout(timer);
-  }, [fixed]);
+  }, [fixed, open]);
 
+  const title = !told ? "Who did it?" : lost ? "Not sure yet." : fixed ? "Fixed." : done.has("testing") ? "Did it work?" : working ? "Fixing it..." : c.route === "saved" ? "Seen before." : "Got them.";
   return (
-    <section className={`solve ${told ? "told" : "playing"}`}>
-      <Board c={c} all={all} story={story} done={done} focus={focus} jump={jump} near={2.1} />
-      {done.has("testing") && working && <TestCall through={fixed} />}
-      <div className="desk" aria-live="polite">
-        <div className="line">
-          <h1>{!told ? "Who did it?" : lost || !c.verdict ? "Not sure yet." : fixed ? "Fixed." : done.has("testing") ? "Did it work?" : working ? "Fixing it..." : c.route === "saved" ? "Seen before." : "Got them."}</h1>
-          <p>{!told || working ? now?.text ?? "Looking for clues..." : lost || !c.verdict ? "There isn't enough proof, so it won't guess." : <b>{c.verdict.cause}.</b>}</p>
-          <small>{c.route === "saved" ? "Nebius asked 0 times. A saved check solved it." : mock ? <><mark>Mock AI</mark> Real checks, hand-written AI answers.</> : `Nebius asked ${c.ai_calls.length} times.`}</small>
-        </div>
-        <Sureness c={c} all={all} done={done} told={told && !!c.verdict} show={(...to) => setJump({ to })} />
-        <Terminal c={c} story={story} done={done} playing={playing} />
-        <div>
-          {!told ? <><Helpers c={c} all={all} done={done} now={now?.id} /><button className="quiet" onClick={finish}>Skip ahead</button></>
-            : lost || !c.verdict ? <a className="press" href={link("/case")}>See what is missing</a>
-            : <>
-                <h2>What the fix does</h2>
-                <p><b>{all.fixes[c.verdict.fix]?.label}.</b> {all.fixes[c.verdict.fix]?.does}</p>
-                {!working && <button className="press" disabled={busy} onClick={approve}>Approve the fix</button>}
-                {c.state === "awaiting_approval" && <small className="calm">Nothing is touched until you approve.</small>}
-              </>}
-        </div>
+    <section className={`solve ${told ? "told" : "playing"} ${told && lost ? "lost" : ""}`}>
+      <Lineup c={c} all={all} done={done} now={now} told={told} />
+      <div className="says" aria-live="polite">
+        <h1 key={title}>{title}</h1>
+        <p>{!told || working ? now?.text ?? "Looking for clues..." : lost ? "There isn't enough proof, so it won't guess." : `${c.verdict!.cause}.${c.route === "saved" ? " No AI needed this time." : ""}`}</p>
+        {!told && <Terminal c={c} story={story} done={done} playing rows={1} />}
+        {told && lost && <a className="press" href={link("/case")}>See what is missing</a>}
+        {told && lost && <button className="look" onClick={() => setOpen(true)}>See the evidence</button>}
+        {told && !lost && !working && (
+          <>
+            <button className="press" disabled={busy} onClick={approve}>Approve the fix</button>
+            <button className="look" onClick={() => setOpen(true)}>See the evidence</button>
+            <small>{all.fixes[c.verdict!.fix]?.label}.</small>
+          </>
+        )}
       </div>
+      {!told && <button className="quiet ahead" onClick={finish}>Skip ahead</button>}
+      {mock && <small className="mock-note">Mock AI, real checks</small>}
+      {done.has("testing") && working && <TestCall through={fixed} />}
+      {open && <Evidence c={c} all={all} story={story} done={done} onClose={() => setOpen(false)} />}
     </section>
-  );
-}
-
-/** Who did what so far: our own checks, Tavily and Nebius. Counted from the case as it plays. */
-function Helpers({ c, all, done, now }: { c: Case; all: Detective; done: Set<string>; now?: string }) {
-  const checks = Object.keys(c.results).filter((n) => done.has(n)).length;
-  const prime = c.suspects.find((s) => s.status === "prime");
-  const asked = done.has("sticky") ? c.ai_calls.length : prime && done.has(`s:${prime.name}:settled`) ? c.ai_calls.filter((a) => a.role === "detective").length : done.has("nebius") ? 1 : 0;
-  const rows = [
-    { name: "Its own checks", does: "Look at the website, no AI", count: `${checks} run`, on: !!now && !!c.results[now] },
-    { name: "Tavily", does: "Searches the web for the error", count: !done.has("news") ? "not yet" : c.search?.problem ? "not available" : `${c.search?.results.length} found`, on: now === "news" },
-    { name: "Nebius", does: "Names suspects, then doubts the answer", count: c.route === "saved" ? "not needed" : `${asked} of ${all.max_ai_calls} calls${c.ai_calls.some((a) => a.mock) ? ", mock" : ""}`, on: now === "nebius" || now === "sticky" },
-  ];
-  return (
-    <>
-      <h2>Who is helping</h2>
-      <ul className="helpers">{rows.map((r) => <li key={r.name} className={r.on ? "on" : ""}><b>{r.name}</b> <i>{r.count}</i><span>{r.does}</span></li>)}</ul>
-    </>
   );
 }
 

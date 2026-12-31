@@ -5,7 +5,7 @@ import type { Story } from "./story";
 type Line = { command: string; output: string; bad?: boolean };
 
 /** The machine's side of the story: the same steps as the board, in raw values. */
-export function Terminal({ c, story, done, playing }: { c: Case; story: Story; done: Set<string>; playing: boolean }) {
+export function Terminal({ c, story, done, playing, rows = 8 }: { c: Case; story: Story; done: Set<string>; playing: boolean; rows?: number }) {
   const mock = c.ai_calls.some((a) => a.mock) ? "mock " : "nebius ";
   const lines = story.beats.filter((b) => done.has(b.id)).flatMap((b): Line[] => {
     const result = c.results[b.id];
@@ -37,8 +37,8 @@ export function Terminal({ c, story, done, playing }: { c: Case; story: Story; d
   });
   return (
     <div className="terminal" aria-hidden>
-      {lines.slice(-8).map((l, i) => (
-        <p key={`${lines.length - Math.min(8, lines.length) + i}`} className={l.bad ? "bad" : ""}><i>&gt;</i> {l.command} <i>..</i> <b>{l.output}</b></p>
+      {lines.slice(-rows).map((l, i) => (
+        <p key={`${lines.length - Math.min(rows, lines.length) + i}`} className={l.bad ? "bad" : ""}><i>&gt;</i> {l.command} <i>..</i> <b>{l.output}</b></p>
       ))}
       <p className="prompt"><i>{playing ? "working " : "> "}</i></p>
     </div>

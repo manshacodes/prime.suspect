@@ -11,7 +11,7 @@ export function walk(story: Story, c: Case, all: Detective): Story {
   const beats: Beat[] = story.beats.filter((b) => b.id !== "solved").map((b) => ({
     ...b,
     focus: b.focus.length || !own.has(b.id) ? b.focus : [b.id],
-    text: /:settled$/.test(b.id) && b.text.endsWith(" is cleared.") ? `Ruled out: ${b.text.replace(" is cleared.", ".")}` : c.results[b.id] ? `Checking: ${b.text.charAt(0).toLowerCase()}${b.text.slice(1)}` : b.text,
+    text: /:settled$/.test(b.id) && b.text.endsWith(" is cleared.") ? `Ruled out: ${b.text.replace(" is cleared.", ".")}` : b.text,
     ms: b.id === "incident" ? 1500 : b.id === "verdict" ? 2400 : /^s:.*:settled$/.test(b.id) ? 1200 : /^s:/.test(b.id) ? 480 : c.results[b.id] ? 1350 : b.ms,
   }));
 

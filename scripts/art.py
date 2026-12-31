@@ -2,6 +2,7 @@
 
   python scripts/art.py press photo.jpg worker 900 1100   any photo, printed the way a newspaper prints it
   python scripts/art.py sheet sheet1 1 1100 800           a torn piece of newsprint (name, seed, width, height)
+  python scripts/art.py plain                             the empty newsprint behind the case
   python scripts/art.py specks                            the holes in the ink of the headlines
 
 Suspects are: memory, worker, database, letter, web, clock, unknown.
@@ -55,6 +56,16 @@ def sheet(name, seed, w, h):
     Image.fromarray(out, "RGBA").save(ART / f"{name}.webp", quality=86, alpha_quality=90)
 
 
+def plain(w=2200, h=1360):
+    """One empty sheet of newsprint, lit from the upper left. No words on it, so nothing competes with the case."""
+    rng = np.random.default_rng(27)
+    y, x = np.mgrid[:h, :w]
+    fibres = nd.gaussian_filter(rng.normal(size=(h, w)), (0.8, 3.2)); fibres /= fibres.std()
+    tone = 1 + 0.005 * noise(rng, h, w, 260) + 0.006 * noise(rng, h, w, 24) + 0.011 * fibres + 0.009 * rng.normal(size=(h, w))
+    tone *= 1.02 - 0.42 * np.clip(np.hypot((x - w * 0.45) / w, (y - h * 0.42) / h) - 0.2, 0, None) ** 1.5
+    save(np.array([212, 205, 191.0]) * tone[..., None], "plain", 78)
+
+
 def specks():
     """A mask with small holes in it: ink that did not take. Headlines are drawn through it."""
     rng = np.random.default_rng(3)
@@ -82,6 +93,6 @@ def press(path, name, w=1200, h=800):
 
 if __name__ == "__main__":
     kind, *rest = sys.argv[1:] or [""]
-    if kind not in ("press", "sheet", "specks"):
+    if kind not in ("press", "sheet", "plain", "specks"):
         sys.exit(__doc__)
     globals()[kind](*(int(r) if r.isdigit() else r for r in rest))

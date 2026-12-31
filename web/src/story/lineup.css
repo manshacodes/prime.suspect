@@ -1,0 +1,87 @@
+/* The case in the story: plain paper, one headline, one line, one button. Sizes are in rem, and the page scales the rem to the window. */
+@media (min-width: 701px) { html:has(.tale.case) { font-size: min(1.09vw, 1.778svh, 24px); } }
+
+.tale.case { background: #cdc6b8 url(../art/plain.webp) center / cover; }
+.tale.case::after, .tale.case > header { display: none; }
+.solve { position: absolute; inset: 0; overflow: hidden; color: var(--black); }
+
+.parade, .middle { position: absolute; inset: 0; } .middle { inset: 50% auto auto 50%; }
+.middle > article { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%) translate(var(--x), var(--y)) rotate(var(--tilt)) scale(var(--size)); transition: transform 0.8s cubic-bezier(0.3, 1.15, 0.4, 1), opacity 0.4s; }
+.parade .shot { display: block; overflow: hidden; background: #cfc7b6; } .parade .shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.parade h3 { font: 4.6rem/1.02 var(--head); text-transform: uppercase; margin: 0; mask: url(../art/specks.webp); text-wrap: balance; }
+.parade i { display: block; font: 500 1.25rem/1 var(--label); letter-spacing: 0.06em; text-transform: uppercase; color: #6a5f55; margin-bottom: 0.9rem; }
+
+/* A suspect */
+.face { width: 28rem; height: 36rem; } .face.prime { z-index: 2; }
+.sheet-of { position: relative; height: 100%; padding: 2.4rem 2.3rem 2rem; background: url(../art/sheet3.webp) center / 100% 100%; filter: drop-shadow(0.3rem 0.9rem 0.9rem #0005); }
+.face .shot { height: 23.6rem; margin-bottom: 1.1rem; } .face .shot img { transition: filter 0.5s; }
+.face h3 { display: grid; align-content: center; height: 7rem; line-height: 0.98; }
+.face.cleared .shot, .face.cleared h3 { opacity: 0.42; transition: opacity 0.4s; }
+.face.prime .shot { background: var(--red); } .face.prime .shot img { mix-blend-mode: multiply; } .face.prime h3 { color: var(--red); }
+.face .marker path { stroke-width: 11; } .face.prime .marker { height: 26.5rem; } .face .stamp { width: 19rem; left: -3rem; bottom: 6rem; mix-blend-mode: normal; opacity: 1; }
+
+/* The one fact that proves it */
+.proof { width: 19rem; min-height: 20rem; padding: 2.4rem 2.2rem 2.2rem; background: url(../art/sheet4.webp) center / 100% 100%; filter: drop-shadow(0.3rem 0.8rem 0.8rem #0005); z-index: 3; }
+.proof h3, .clue h3 + strong { mask: none; } .proof h3 { font: 700 2.3rem/1.05 var(--serif); text-transform: none; }
+.proof small { display: block; white-space: pre-line; font: 1.15rem/1.35 var(--old); color: #4d4442; margin: 0.8rem 0; }
+.proof strong, .clue strong { display: inline-block; font: 5rem/0.95 var(--head); text-transform: uppercase; padding: 0.2rem 0.9rem 0.5rem; background: var(--red); color: #fff; mask: url(../art/specks.webp) 30px 60px; }
+
+/* The clipping being looked at right now */
+.clue { width: 38rem; min-height: 24rem; padding: 3.6rem 3.8rem; display: grid; align-content: center; background: url(../art/sheet1.webp) center / 100% 100%; filter: drop-shadow(0.4rem 1.1rem 1.1rem #0005); }
+.clue .shot { height: 12rem; margin-bottom: 1.4rem; } .clue .shot img { object-position: 50% 60%; }
+.clue p { margin: 1rem 0 0; font: 1.8rem/1.3 var(--serif); } .clue .typed { font: 2.1rem/1.35 var(--old); margin: 0; }
+.clue strong { justify-self: start; margin-top: 1.3rem; background: var(--black); color: var(--news); }
+.clue .lie { text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: 0.35rem; }
+.clue .stamp { width: 18rem; right: -2rem; bottom: -3rem; mix-blend-mode: normal; opacity: 1; }
+
+.clue.under > * { visibility: hidden; } /* only its torn edge shows */
+
+/* What it says */
+.says { position: absolute; z-index: 5; } .says h1 { mask: url(../art/specks.webp); }
+.says p { font: 1.75rem/1.4 var(--old); margin: 0; text-wrap: balance; }
+.playing .says { inset: 4.2rem 0 5rem; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center; pointer-events: none; }
+.playing .says h1 { font-size: 5.6rem; margin: 0; }
+.told .says { left: max(5rem, 50% - 40.5rem); top: 50%; translate: 0 -52%; width: 38rem; }
+.told .says h1 { font-size: 10rem; line-height: 0.95; margin: 0 0 1.8rem; } .told .says p { max-width: 19em; margin-bottom: 2.6rem; }
+.says .press { font-size: 2.6rem; padding: 1.2rem 2rem 1.35rem; } .says small { display: block; font: 1.25rem/1.35 var(--serif); margin-top: 1.4rem; max-width: 26em; color: #4d4442; }
+.solve .quiet { border: 0; background: none; color: inherit; padding: 0.6rem 0; font: 1.5rem var(--serif); text-decoration: underline; text-underline-offset: 0.2em; } .solve .quiet:hover { color: var(--red); }
+.says .look { margin-left: 1.2rem; border: 0.18rem solid var(--black); background: none; color: var(--black); font: 2rem/1 var(--head); text-transform: uppercase; padding: 1.3rem 1.5rem 1.45rem; } .lost .says .look { margin: 1rem 0 0; display: block; } .says .look:hover { background: var(--black); color: #ebe6da; }
+.playing .says h1 { margin-bottom: auto; } .says .terminal { display: block; background: none; color: #6a5f55; font-size: 1.15rem; padding: 0; margin-top: 0.8rem; max-width: 92vw; height: auto; } .says .terminal b, .says .terminal .bad b { color: var(--black); } .says .terminal i { color: inherit; } .says .terminal p { font: inherit; animation: none !important; color: inherit !important; white-space: normal; } .says .terminal .prompt { display: none; }
+.solve .ahead { position: absolute; right: 3rem; bottom: 2rem; font-size: 1.25rem; z-index: 6; }
+.mock-note { position: absolute; left: 3rem; bottom: 2.5rem; font: 500 1.1rem/1 var(--label); letter-spacing: 0.04em; color: #4d4442; z-index: 6; }
+
+/* Everything behind it, one kind at a time */
+.evidence { width: min(76rem, 92vw); height: min(52rem, 94svh); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; background: #ebe6da; color: var(--black); overflow: hidden; box-shadow: 0 2rem 5rem #0009; }
+.evidence::backdrop { background: #1f1a1ccc; }
+.evidence .inner { height: 100%; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+.evidence header { display: flex; justify-content: space-between; background: var(--black); padding: 0 1.6rem 0 2.4rem; }
+.evidence [role="tablist"] { display: flex; }
+.evidence header button { border: 0; margin: 0; background: none; color: #ebe6da; font: 1.7rem/1 var(--head); text-transform: uppercase; padding: 1.4rem 1.5rem 1.5rem; } .evidence header button:hover { color: #fff; text-decoration: underline; text-underline-offset: 0.25em; }
+.evidence [aria-selected="true"] { background: #ebe6da !important; color: var(--red) !important; } .evidence header .shut { font: 1.4rem/1 var(--serif); text-transform: none; }
+.evidence [role="tabpanel"] { position: relative; padding: 2.4rem 4rem; overflow: auto; font: 1.5rem/1.4 var(--serif); }
+.evidence h2 { font: 3.2rem/1.05 var(--head); text-transform: uppercase; letter-spacing: 0; margin: 0 0 1.4rem; color: inherit; } .evidence p { margin: 0 0 1.4rem; max-width: 40em; }
+.evidence table { width: 100%; border-collapse: collapse; } .evidence td { padding: 0.45rem 1rem 0.5rem 0; border-top: 1px solid #1f1a1c33; text-align: left; vertical-align: baseline; } .evidence td b { font: 1.6rem/1 var(--head); text-transform: uppercase; white-space: nowrap; } .evidence td:last-child:not([colspan]) { width: 32%; }
+.evidence .proves, .evidence .proves b { color: var(--red); } .evidence .proves td { font-weight: 700; } .evidence q { font-family: var(--old); font-size: 0.9em; }
+.evidence td small { display: block; font: 1.15rem/1.4 var(--old); color: #5b5048; } .evidence .proves small { color: inherit; font-weight: 400; }
+.evidence li { margin-bottom: 1rem; } .evidence ul, .evidence ol { padding-left: 1.3em; margin: 0 0 1.6rem; } .evidence a { color: inherit; } .evidence a:hover { color: var(--red); }
+.evidence .stamp { width: 17rem; right: 4rem; bottom: 2rem; }
+.evidence .raw { padding: 0; } .evidence .terminal { min-height: 100%; padding: 2rem 4rem; font-size: 1.35rem; line-height: 1.75; justify-content: flex-start; background: #070707; box-sizing: border-box; }
+.evidence .terminal p { margin: 0; max-width: none; }
+.evidence .to-wall { justify-self: end; padding: 1.2rem 2.4rem 1.4rem; font: 1.3rem var(--serif); }
+
+@media (max-width: 700px) {
+  .told .says { left: var(--edge); right: var(--edge); width: auto; top: 50%; translate: none; } .told .says h1 { font-size: 4rem; margin-bottom: 0.8rem; } .says p { font-size: 1.1rem; } .told .says p { margin-bottom: 1.2rem; }
+  .playing .says { inset: 2rem var(--edge) 4.6rem; } .playing .says h1 { font-size: 2.9rem; } .says .press { font-size: 1.6rem; padding: 0.9rem 1.2rem 1rem; } .says .terminal { font-size: 0.82rem; } .says .look { margin-left: 0.6rem; font-size: 1.1rem; padding: 1rem 0.8rem 1.1rem; } .solve .quiet { font-size: 1.05rem; } .says small { font-size: 0.95rem; margin-top: 0.8rem; }
+  .solve .ahead { right: var(--edge); bottom: 0.8rem; } .mock-note { left: var(--edge); bottom: 1.4rem; font-size: 0.85rem; } .tale.case { height: 100svh; }
+  .evidence { width: 100vw; height: 100svh; } .evidence header { padding: 0; } .evidence [role="tablist"] { min-width: 0; overflow-x: auto; scrollbar-width: none; } .evidence header button { font-size: 1rem; padding: 1rem 0.5rem; white-space: nowrap; } .evidence header .shut { font-size: 1rem; } .evidence [role="tabpanel"] { padding: 1.6rem var(--edge); font-size: 1.1rem; } .evidence h2 { font-size: 2.1rem; margin-bottom: 1rem; } .evidence td b { font-size: 1.1rem; } .evidence td small { font-size: 0.85rem; } .evidence .stamp { width: 9rem; right: 1rem; bottom: 1rem; } .evidence .raw { padding: 0; } .evidence .terminal { font-size: 0.78rem; padding: 1rem var(--edge); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet-of, .proof { animation: story-land 0.42s cubic-bezier(0.55, 0, 0.8, 0.5) both; } .proof { animation-delay: 0.7s; }
+  .clue { animation: story-land 0.34s cubic-bezier(0.55, 0, 0.8, 0.5) both; }
+  @keyframes story-land { from { opacity: 0; scale: 1.5; } 60% { opacity: 1; } 82% { scale: 0.975; } to { opacity: 1; scale: 1; } }
+    @keyframes point { from { stroke-dashoffset: 1; opacity: 0; } 5% { opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; } }
+  @keyframes story-rise { from { opacity: 0; transform: translateY(0.8rem); } }
+  .told .says > * { animation: story-rise 0.5s 0.35s both; } .told .says h1 { animation-delay: 0.1s; } .told .says > .press ~ * { animation-delay: 0.6s; }
+  .evidence[open] { animation: story-up 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); } @keyframes story-up { from { transform: translateY(6rem); opacity: 0; } }
+}
+@media (prefers-reduced-motion: reduce) { .middle > article { transition: none; } }
