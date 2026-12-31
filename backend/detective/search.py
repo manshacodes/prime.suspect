@@ -21,6 +21,7 @@ PUBLIC_ERRORS = {
 OFFICIAL_DOCS = {"Redis": "redis.io/docs/latest/develop", "PostgreSQL": "postgresql.org/docs/current"}
 MAX_RESULTS = 4
 GOOD_MATCH = 0.6  # Tavily's own score, 0 to 1. Weaker pages from the manuals are usually off topic.
+PATIENCE = 8  # seconds. A search normally takes one or two, and a case must not wait for a slow web service.
 
 
 def connected() -> bool:
@@ -59,7 +60,7 @@ async def search(error: str) -> dict:
     query = f"{error} cause and fix"
     docs = OFFICIAL_DOCS[error.split()[0]]
 
-    async with httpx.AsyncClient(timeout=20) as http:
+    async with httpx.AsyncClient(timeout=PATIENCE) as http:
         async def ask(**only) -> list[dict]:
             answer = await http.post(
                 os.environ.get("TAVILY_URL", URL),
