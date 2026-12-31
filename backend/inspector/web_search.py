@@ -33,9 +33,11 @@ def about_this_site(result: dict, host: str) -> bool:
     """Search engines love to answer with something. Keep only pages about trouble at this very site."""
     page = urlsplit(result["url"])
     everything = f"{result['title']} {result['url']} {result.get('content', '')}".lower()
+    name = site_name(host)
+    owners = {name, f"{name}status", f"status{name}", f"is{name}down"}
     return (
         page.scheme == "https"
-        and (host.removeprefix("www.") in everything or site_name(host) in (page.hostname or ""))
+        and (host.removeprefix("www.") in everything or not owners.isdisjoint((page.hostname or "").split(".")))
         and TROUBLE.search(f"{result['title']} {page.hostname}") is not None
     )
 
