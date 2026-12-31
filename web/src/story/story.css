@@ -1,0 +1,101 @@
+/* The guided story: one big sheet on the newspaper wall, one sentence, one button. */
+@import "../print.css";
+@media (min-width: 701px) { html:has(.tale) { font-size: clamp(11.5px, min(1.111vw, 1.778svh), 24px); } }
+
+.tale { position: relative; height: 100svh; min-height: 32rem; overflow: hidden; background: #bdb6a8; color: var(--black); display: grid; place-items: center; font: 1.4rem/1.35 var(--serif); }
+.tale .behind { position: absolute; inset: -6%; width: 112%; height: 112%; max-width: none; padding: 0; object-fit: cover; }
+.tale::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 75% 85% at 50% 48%, transparent 40%, #1d1713a6); }
+.tale > section, .tale > p { z-index: 1; }
+.tale > header { position: absolute; inset: 0 0 auto; z-index: 4; display: flex; align-items: center; gap: 1.2rem; padding: 1rem var(--edge); font: 500 1rem/1 var(--label); }
+.tale > header strong { font: 1.5rem/1 var(--head); text-transform: uppercase; background: var(--black); color: var(--news); padding: 0.45rem 0.7rem 0.5rem; }
+.tale > header a { margin-left: auto; } .tale > header a, .tale > header span { background: var(--news); padding: 0.45rem 0.7rem; }
+.tale > .alert { position: absolute; bottom: 0; inset-inline: 0; z-index: 6; text-align: center; }
+.tale .hold { background: var(--news); padding: 0.5rem 1rem; margin: 0; } .tale .hold:empty { display: none; }
+
+.tale h1 { font: 7rem/0.98 var(--head); text-transform: uppercase; margin: 0 0 1.4rem; text-wrap: balance; }
+.sheet-one h1, .masthead-sheet h1 { mask: url(../art/specks.webp); }
+.sheet-one { position: relative; width: min(66rem, 92vw); padding: 5.4rem 6rem 4.6rem; text-align: center; background: url(../art/sheet3.webp) center / 100% 100%; filter: drop-shadow(8px 20px 22px #0008); rotate: -0.7deg; }
+.sheet-one p, .pick > p, .voice, .line p, .masthead-sheet p { font-family: var(--old); } /* the storyteller always speaks in typewriter */
+.sheet-one p { font-size: 1.5rem; margin-bottom: 1.8rem; text-wrap: balance; }
+.sheet-one small { display: block; margin-top: 1.3rem; font-size: 1.1rem; }
+.sheet-one .stamp { width: 17rem; right: 2rem; top: -3.4rem; rotate: 11deg; }
+.sheet-one details { border: 0; margin-top: 1rem; font-size: 1.05rem; } .sheet-one details p { font-size: 1.05rem; margin: 0.6rem 0; } .sheet-one code { font: 0.85rem/1.35 var(--old); margin: 0.3rem 0; }
+.press { display: inline-block; font: 2.1rem/1 var(--head); text-transform: uppercase; letter-spacing: 0.01em; text-decoration: none; background: var(--red); color: #fff; border: 0; padding: 1.1rem 2rem 1.2rem; transition: rotate 0.3s cubic-bezier(0.3, 2.2, 0.5, 1), scale 0.3s cubic-bezier(0.3, 2.2, 0.5, 1); }
+.press:hover:not(:disabled) { background: var(--black); rotate: -1.6deg; scale: 1.05; }
+
+.tale.start > header { justify-content: flex-end; } .tale.start > header a { margin: 0; }
+
+/* The New Year steps fill the whole window */
+.tale.tonight { background: #04060b; } .tale.tonight::after { display: none; } .tale > .newyear { min-height: 0; padding: 0; height: 100%; }
+.tale.tonight > header :is(strong, a, span) { background: none; color: #f6f1e8; padding-inline: 0; } .tale.tonight > header a { opacity: 0.75; }
+.cord.connected .spark { stroke: var(--red); stroke-width: 7; stroke-dasharray: 1; animation: join 0.8s ease-out both; }
+@keyframes join { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* The opening: the name on a torn front page, over three suspects, one of them caught */
+.hero { position: absolute; inset: 0; }
+.masthead-sheet { position: absolute; left: -3rem; top: 50%; translate: 0 -48%; width: 60rem; padding: 6rem 5rem 5.5rem 8.4rem; background: url(../art/sheet3.webp) center / 100% 100%; filter: drop-shadow(10px 24px 26px #0009); rotate: -1.2deg; }
+.masthead-sheet h1 { font-size: 15rem; line-height: 0.92; margin: 0 0 1.8rem; } .masthead-sheet h1 span { display: block; } .masthead-sheet h1 span + span { color: var(--red); }
+.masthead-sheet p { font-size: 1.6rem; margin: 0 0 1.8rem; max-width: 26em; } .masthead-sheet .press { font-size: 2.5rem; }
+.lineup-photos { list-style: none; margin: 0; padding: 0; }
+.lineup-photos li { position: absolute; width: 23rem; height: 31rem; padding: 1.8rem 1.7rem 3.4rem; background: url(../art/sheet1.webp) center / 100% 100%; filter: drop-shadow(6px 14px 14px #0008); }
+.lineup-photos .shot { display: block; height: 100%; overflow: hidden; background: #cfc7b6; } .lineup-photos .caught .shot { background: var(--red); }
+.lineup-photos li:nth-child(1) { right: 19rem; top: 5.6rem; rotate: -5deg; } .lineup-photos li:nth-child(3) { right: -2rem; top: 4.6rem; rotate: 6deg; } .lineup-photos li:nth-child(2) { right: 7rem; bottom: 1.6rem; rotate: 2deg; z-index: 1; width: 26rem; height: 35rem; }
+.lineup-photos .marker path { stroke-width: 13; } .lineup-photos .caught .ring, .lineup-photos li:not(.caught) .cross { opacity: 1; animation: draw-mark 0.5s ease-out 0.9s both; } .lineup-photos li:not(.caught) .two { animation-delay: 1.2s; } .lineup-photos .caught .ring { animation: draw-mark 0.9s ease-out 1.7s both; }
+@keyframes draw-mark { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* Pick what to break */
+.pick { width: 100%; padding: 4rem var(--edge) 0; text-align: center; }
+.pick h1, .after h1 { display: table; margin: 0 auto 0.7rem; font-size: 5.6rem; background: var(--black); color: var(--news); padding: 0.4rem 1.6rem 0.7rem; mask: none; rotate: -1deg; }
+.pick > p, .voice { display: inline-block; font-size: 1.4rem; background: var(--news); padding: 0.3rem 1rem 0.4rem; margin: 0 0 1.6rem; }
+.pick .choices { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.6rem; text-align: left; }
+.pick .choices li, .pick .choices li:nth-child(4) { grid-column: auto; }
+.pick .shot { height: 15rem; } .pick .front { padding: 1.9rem 1.7rem 2rem; } .pick .front strong { font-size: 2rem; min-height: 0; } .pick .about { font-size: 1.22rem; min-height: 4.9em; }
+.pick .choices button:disabled { opacity: 1; }
+
+/* The case */
+.solve { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; color: #ebe6da; background: #141012; }
+.tale.case > header { display: none; } /* the wall needs the whole screen */
+.solve .whole { display: none; }
+.line { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0 2.2rem; padding: 1.3rem var(--edge) 1.1rem; min-height: 9rem; }
+.line h1 { font-size: 4.2rem; margin: 0; } .line p { font-size: 1.4rem; line-height: 1.3; margin: 0; }
+.line .press { font-size: 1.9rem; } .line .press:hover:not(:disabled) { background: #ebe6da; color: #141012; }
+.line small { grid-column: 1 / -1; color: #b9ab97; font-size: 1.1rem; margin-top: 0.5rem; }
+.tale .quiet { border: 0; background: none; color: inherit; padding: 0.4rem 0; font: 400 1.1rem var(--serif); text-decoration: underline; } .line small .quiet { margin-left: 1.2rem; }
+.solve aside { position: absolute; z-index: 8; right: 0; top: 0; bottom: 0; width: min(36rem, 100vw); overflow: auto; padding: 4rem 3rem 2rem; background: var(--news); color: var(--black); font-size: 1.2rem; box-shadow: -1rem 0 3rem #000a; outline: 0; }
+.solve aside h2 { font: 2rem/1.1 var(--head); text-transform: uppercase; letter-spacing: 0; margin: 1.2rem 0 0.6rem; }
+.solve aside ul { list-style: none; padding: 0; } .solve aside li { display: flex; justify-content: space-between; gap: 1rem; border-top: 1px solid #1f1a1c33; padding: 0.4rem 0; }
+.solve aside .key { color: var(--red); font-weight: 700; }
+
+/* What next */
+.after { width: min(80rem, 94vw); text-align: center; }
+.ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.ways > * { display: flex; flex-direction: column; justify-content: center; min-height: 13rem; padding: 2rem 2.4rem; border: 0; background: url(../art/sheet4.webp) center / 100% 100% !important; color: var(--black) !important; text-decoration: none; text-align: left; font: 1.4rem/1.3 var(--serif); filter: drop-shadow(4px 9px 9px #0006); transition: rotate 0.3s cubic-bezier(0.3, 2.2, 0.5, 1), scale 0.3s; }
+.ways > :hover:not(:disabled) { rotate: -1.4deg; scale: 1.04; } .ways > :hover:not(:disabled) strong { color: var(--red); }
+.ways strong { display: block; font: 2.5rem/1.04 var(--head); text-transform: uppercase; margin-bottom: 0.7rem; }
+.after .voice { background: var(--news); padding: 0.3rem 1rem 0.4rem; margin: 0 0 1.4rem; }
+.yours { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.4rem 1.6rem; margin-top: 1.4rem; padding: 1.6rem 2.2rem; background: var(--news); text-align: left; filter: drop-shadow(4px 9px 9px #0006); }
+.yours label { font: 2.5rem/1 var(--head); text-transform: uppercase; } .yours input { min-width: 0; font: 1.5rem var(--old); padding: 0.8rem 1rem; border: 2px solid var(--black); border-radius: 0; background: #fff8; color: var(--black); } .yours .press { font-size: 1.8rem; } .yours small { grid-column: 1 / -1; font-size: 1.05rem; }
+.yours :disabled { opacity: 0.45; }
+.tale .more { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 1.6rem; margin-top: 1.4rem; background: var(--black); color: var(--news); font: 500 1.2rem var(--label); padding: 0.8rem 1.4rem; } .more a { color: inherit; text-decoration: underline; }
+
+/* Turning the page: the new sheet slides up over the old one. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.tale)::view-transition-old(root) { animation: 0.75s cubic-bezier(0.7, 0, 0.2, 1) both page-away; }
+  html:has(.tale)::view-transition-new(root) { animation: 0.75s cubic-bezier(0.7, 0, 0.2, 1) both page-in; }
+  @keyframes page-away { to { transform: translateY(-22%) rotate(-1.5deg); filter: brightness(0.55); } }
+  @keyframes page-in { from { transform: translateY(104%) rotate(2deg); } }
+}
+@media (prefers-reduced-motion: reduce) { .cord *, .cord svg { animation: none !important; } .cord.stuck .spark, .cord.calling .spark { stroke: none; } }
+
+@media (max-width: 700px) {
+  .tale { height: auto; min-height: 100svh; overflow: clip; font-size: 1.1rem; }
+  .tale > header { padding: 0.7rem var(--edge); font-size: 0.9rem; } .tale > header strong { font-size: 1.2rem; } .tale > header span { display: none; }
+  .tale h1, .pick h1, .after h1 { font-size: 2.9rem; } .sheet-one { padding: 3.6rem 1.8rem 3rem; } .sheet-one p { font-size: 1.25rem; }
+  .cord b { font-size: 1.25rem; } .cord { gap: 0.4rem; } .cord svg { height: 3.4rem; } .press { font-size: 1.6rem; } .sheet-one .stamp { width: 9rem; right: 0; top: -2.6rem; }
+  .masthead-sheet { top: auto; bottom: 3rem; translate: none; left: -1rem; right: -1rem; width: auto; padding: 3.2rem 2.4rem 3rem 2.8rem; } .masthead-sheet h1 { font-size: 25vw; margin-bottom: 1rem; } .masthead-sheet p { font-size: 1.15rem; margin-bottom: 1.2rem; } .masthead-sheet .press { font-size: 1.7rem; }
+  .lineup-photos li { width: 10.5rem; height: 14rem; padding: 0.9rem 0.9rem 1.6rem; } .lineup-photos li:nth-child(1) { left: -1rem; right: auto; top: 4.4rem; } .lineup-photos li:nth-child(2) { width: 12rem; height: 16rem; left: 50%; right: auto; top: 6rem; bottom: auto; translate: -50%; } .lineup-photos li:nth-child(3) { right: -1rem; top: 4rem; }
+  .yours { grid-template-columns: minmax(0, 1fr); } .yours label { font-size: 1.8rem; } .yours .press { justify-self: start; font-size: 1.4rem; } .ways > * { min-height: 0 !important; }
+  .pick { padding-top: 5rem; } .pick > p { font-size: 1.1rem; } .pick .choices { grid-template-columns: 1fr 1fr; } .pick .choices li:nth-child(5) { grid-column: 1 / -1; } .pick .shot { height: 6.5rem; } .pick .front { padding: 1.3rem 1.1rem; } .pick .front strong { font-size: 1.3rem; } .pick .about { font-size: 1rem; min-height: 4.2em; }
+  .solve { position: relative; width: 100%; height: 100svh; } .line { grid-template-columns: minmax(0, 1fr); gap: 0.6rem; } .line h1 { font-size: 2.2rem; } .line p { font-size: 1.15rem; } .line > .quiet { justify-self: start; } .line .press { justify-self: start; font-size: 1.4rem; } .solve aside { padding: 4.5rem 1.4rem 2rem; }
+  .after { padding: 5rem 0 2rem; } .ways { grid-template-columns: minmax(0, 1fr); } .ways > * { padding: 2rem 1.8rem; } .ways strong { font-size: 1.8rem; }
+}

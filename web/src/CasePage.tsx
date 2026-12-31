@@ -123,7 +123,7 @@ function CaseFile({ c, all, busy, act }: {
               </>
             )}
             {told && c.state === "not_sure" && !!c.missing.length && <ul>{c.missing.map((m, i) => <li key={i}>{m}</li>)}</ul>}
-            {told && c.state === "resolved" && <a className="go-back" href={link("/")}>See the calls light up</a>}
+            {told && c.state === "resolved" && <a className="go-back" href={link("/party")}>See the calls light up</a>}
             {told && c.state === "resolved" && <a className="quiet" href={link(`/report?case=${c.id}`)}>Case report</a>}{" "}
             <button className="quiet" onClick={playing ? finish : replay}>{playing ? "Skip to the end" : "Play it again"}</button>
           </div>

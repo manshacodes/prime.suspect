@@ -264,20 +264,23 @@ class Investigator:
         await self.check(*(n for n in CHECKS if n not in self.case["results"]))
 
     # -- step 5: a person decides -------------------------------------------
-    def approve(self) -> None:
-        self.case["state"] = "fixing"
+    # Each of these saves the new state before the button's request returns, so the
+    # screen can never show the old state and invite a second click.
+    async def approve(self) -> None:
+        await self.state("fixing")
         self._start(self.fix_and_verify())
 
-    def decide(self, cause: str, fix: str, proof: list[str]) -> None:
+    async def decide(self, cause: str, fix: str, proof: list[str]) -> None:
         self.case["route"] = "person"
         self.case["verdict"] = {"cause": cause, "fix": fix, "proof": proof}
-        self.approve()
+        await self.approve()
 
-    def look_again(self) -> None:
+    async def look_again(self) -> None:
         self.case |= {
             "state": "investigating", "results": {}, "suspects": [], "missing": [],
             "sceptic": None, "search": None, "verdict": None, "saved_tried": [], "clues": [],
         }
+        await self.store.save_case(self.case)
         self._start(self.investigate())
 
     async def fix_and_verify(self) -> None:

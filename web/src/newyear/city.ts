@@ -172,7 +172,7 @@ export async function buildCity(still: boolean) {
     pen.font = `800 ${size}px "Archivo Variable"`; board.width = Math.ceil(size * 2.3 * dpr); board.height = Math.ceil(size * dpr);
     pen.setTransform(dpr, 0, 0, dpr, 0, 0); pen.font = `800 ${size}px "Archivo Variable"`; pen.fontStretch = "condensed"; pen.letterSpacing = `${-size * 0.032}px`; pen.fillStyle = "#fff"; pen.fillText(text, 0, size * 0.92);
     face.dispose(); face.needsUpdate = true;
-    clockBox.value.set(W > 700 ? W * 0.022 : W * 0.02, H * 0.6 - size * 0.92, size * 2.3, size);
+    clockBox.value.set(W > 700 ? W * 0.022 : W * 0.02, H * (W > 700 ? 0.6 : 0.535) - size * 0.92, size * 2.3, size);
   }
   function resize() {
     if (!holder) return;
@@ -255,8 +255,9 @@ export async function buildCity(still: boolean) {
       const lit = shared.uWave.value > 0.5 ? shared.uTo.value : shared.uFrom.value;
       const was = mood; mood = next; since = time;
       nearFrom = near; nearTo = MOODS[next].near; nearAt = time + (next === "connected" && was === "calling" ? 1.3 : 0); // stay a moment to see the window light up
-      if (MOODS[next].power !== lit) { shared.uFrom.value = lit; shared.uTo.value = MOODS[next].power; shared.uWave.value = 0; waveAt = time + (next === "connected" ? 1.5 : next === "broken" ? 0.5 : 0); }
-      if (next === "connected") waiting = 2.6;
+      const power = next === "calling" ? lit : MOODS[next].power; // a call alone does not bring the lights back
+      if (power !== lit) { shared.uFrom.value = lit; shared.uTo.value = power; shared.uWave.value = 0; waveAt = time + (next === "connected" ? (was === "calling" ? 1.5 : 0.7) : next === "broken" ? 0.5 : 0); }
+      if (next === "connected") waiting = was === "calling" ? 2.6 : 1.8;
       if (still) { near = nearTo; draw(); }
     },
     clock(next: string) { if (next !== text) { text = next; if (W) { writeClock(); if (still) draw(); } } },

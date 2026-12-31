@@ -67,6 +67,7 @@ export function InkTrail() {
       pale.fillStyle = "#fffdf6"; pale.fill(dots); pale.fillStyle = "#ebe6da66"; pale.fill(faint);
     };
     const move = (e: PointerEvent) => {
+      if ((e.target as Element).closest?.(".newyear")) return; // the city answers the pointer in its own way
       const last = marks[marks.length - 1];
       if (last && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 9) return;
       marks.push({ x: e.clientX, y: e.clientY, at: performance.now() });

@@ -168,3 +168,20 @@ def test_an_ai_fooled_by_a_log_line_cannot_convict_on_it(monkeypatch):
     fooled = turn(True, proof=["app_logs.clock failed"], fix="restore_worker_queue", clues=[CLOCK_CLAIM])
     case = investigate(monkeypatch, ScriptedAI(fooled))
     assert case["verdict"] is None and case["state"] == "not_sure"
+
+
+def test_approval_is_saved_before_the_button_returns(monkeypatch):
+    seen = []
+
+    class Watching(MemoryStore):
+        async def save_case(self, case):
+            seen.append(case["state"])
+
+    async def go():
+        detective = inv.Investigator(None, None, Watching(), None)
+        detective.case = {"state": "awaiting_approval", "verdict": {"fix": "restore_worker_queue"}}
+        monkeypatch.setattr(detective, "fix_and_verify", lambda: asyncio.sleep(0))
+        await detective.approve()
+        return list(seen)
+
+    assert asyncio.run(go()) == ["fixing"]

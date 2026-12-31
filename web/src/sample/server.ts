@@ -105,20 +105,6 @@ async function act(path: string, body: Record<string, unknown>): Promise<string 
   }
 }
 
-/** The first thing to see: everything works, and two solved cases are on the wall. */
-async function begin() {
-  const long = new Date(Date.now() - 5 * 60_000).toISOString();
-  broken = { fault: "db_connections" };
-  cases = [investigate("db_connections")];
-  Object.assign(cases[0], { state: "resolved", opened_at: long, saved_as: 1 });
-  const v = cases[0].verdict!;
-  saved = [{ id: 1, cause: v.cause, fix: v.fix, signature: { [v.proof[0]]: true }, from_case: 1, solved_by: "a mock answer, approved by you", uses: 0 }];
-  const second = investigate("stuck_call", "database");
-  cases.unshift({ ...second, opened_at: long, state: "resolved", saved_as: 2 });
-  saved.push({ id: 2, cause: second.verdict!.cause, fix: second.verdict!.fix, signature: { [second.verdict!.proof[0]]: false }, from_case: 2, solved_by: "a mock answer, approved by you", uses: 0 });
-  broken = null;
-}
-
 const detective = (): Detective => ({
   show_is_healthy: !broken, live: live(), connected: { nebius: false, tavily: false, mock: true }, max_ai_calls: 5,
   cases, saved_checks: saved, fixes: recorded.fixes, facts: recorded.facts,
@@ -159,7 +145,6 @@ function dial(body: Record<string, unknown>) {
   return { id: c.id };
 }
 
-await begin();
 const real = window.fetch.bind(window);
 window.fetch = async (input, init) => {
   const path = String(input);

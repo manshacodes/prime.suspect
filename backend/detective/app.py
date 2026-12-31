@@ -78,7 +78,7 @@ async def overview():
 @app.post("/api/detective/cases/{case_id}/approve", status_code=202)
 async def approve(case_id: int):
     waiting_case(case_id, "awaiting_approval")
-    detective.approve()
+    await detective.approve()
 
 
 @app.post("/api/detective/cases/{case_id}/decide", status_code=202)
@@ -86,13 +86,13 @@ async def decide(case_id: int, decision: Decision):
     case = waiting_case(case_id, "not_sure", "needs_person")
     if not set(decision.proof) <= set(facts_of(case["results"])):
         raise HTTPException(422, "Choose proof from the facts that were checked.")
-    detective.decide(decision.cause, decision.fix, decision.proof)
+    await detective.decide(decision.cause, decision.fix, decision.proof)
 
 
 @app.post("/api/detective/cases/{case_id}/look-again", status_code=202)
 async def look_again(case_id: int):
     waiting_case(case_id)
-    detective.look_again()
+    await detective.look_again()
 
 
 @app.post("/api/detective/forget", status_code=202)

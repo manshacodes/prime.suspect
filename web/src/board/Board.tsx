@@ -7,8 +7,8 @@ import { type Beat, type Paper, type Story, tell, WORLD } from "./story";
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Plays the case on the board, one beat at a time, and keeps up with it while it runs. */
-export function useStory(c: Case, all: Detective) {
-  const story = useMemo(() => tell(c, all), [c, all]);
+export function useStory(c: Case, all: Detective, edit: (story: Story, c: Case) => Story = (story) => story) {
+  const story = useMemo(() => edit(tell(c, all), c), [c, all]);
   // A case from more than a minute ago is shown finished. A new one is played from the start.
   const [done, setDone] = useState<Set<string>>(() =>
     new Set(calm() || c.state === "resolved" || c.state === "closed" || Date.now() - Date.parse(c.opened_at) > 60_000 ? story.beats.map((b) => b.id) : []));
