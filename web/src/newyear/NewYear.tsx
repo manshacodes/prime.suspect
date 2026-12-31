@@ -48,13 +48,14 @@ export function NewYear({ state, to = "Mum", clock = "11:52", say, note, button,
 
   return (
     <section className={`newyear ${state} ${city ? "live" : ""}`}>
+      <i hidden className={`cord ${state === "broken" ? "stuck" : state}`} />{/* for the browser check */}
       <div className="stage3d" ref={stage} aria-hidden>
         {flat && <img src={still} alt="" />}
         <span className="mums" ref={label}><b>{to}</b></span>
       </div>
       <div className="ask">
         <div aria-live="polite"><h1 key={state}>{say ?? words}</h1>{note !== null && <p>{note ?? "This is a demo call. No real phone rings."}</p>}</div>
-        {press && <button type="button" disabled={disabled} onClick={onPress}>{press}</button>}
+        {press && <button type="button" className="press" disabled={disabled} onClick={onPress}>{press}</button>}
       </div>
     </section>
   );

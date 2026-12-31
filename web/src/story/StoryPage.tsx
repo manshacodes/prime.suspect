@@ -69,6 +69,8 @@ export function StoryPage() {
     setSealed(false);
   });
 
+  // Some faults need a second to bite. If this call still slipped through, dial again until one gets stuck.
+  useEffect(() => { if (step === "outage" && phone.connected) phone.call(); }, [step, phone.connected]);
   // The alarm turns the page by itself, once the stuck call has been seen.
   useEffect(() => {
     if (step !== "outage" || !c) return;
@@ -146,7 +148,7 @@ export function StoryPage() {
       )}
 
       {step === "outage" && (
-        <NewYear state={phone.connected ? "connected" : phone.stuck || c ? "broken" : "calling"} clock={clock}
+        <NewYear state={phone.stuck || c ? "broken" : "calling"} clock={clock}
           say={c ? <>Nobody asked for help.<br />Prime Suspect was already watching.</> : undefined}
           note={c ? "Its own test calls failed too. Opening the case..." : phone.stuck ? "The alarm goes off in a few seconds." : undefined} />
       )}
