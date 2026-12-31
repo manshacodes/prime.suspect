@@ -15,7 +15,7 @@ const STOPS: Stop[] = [
   { id: "speed", name: "Speed", asks: "Is it quick?", picture: ART.clock, steps: ["page"] },
   { id: "press", name: "Tavily", asks: "What does the web know?", picture: hall, steps: ["known_trouble", "docs"] },
 ];
-const LINE = 380, READ = 1000; // milliseconds: one new line, and time to read a finished sheet
+const LINE = 380, READ = 1000; // milliseconds: one new line, and time to read a finished sheet. A suspect gets longer
 
 /** What one stop has seen so far. Everything comes from the real check; nothing is filled in here. */
 function look(c: SiteCase | undefined, stop: Stop) {
@@ -53,7 +53,7 @@ export function Checking({ c, done }: { c?: SiteCase; done: () => void }) {
   useEffect(() => {
     if (c?.state === "failed") return done();
     const next = () => { if (at === STOPS.length - 1) done(); else { setAt(at + 1); setShown(0); } };
-    const wait = shown < now.lines.length ? LINE : now.state === "done" ? READ : now.state === "skipped" ? 0 : null;
+    const wait = shown < now.lines.length ? LINE : now.state === "done" ? (now.mark === "bad" ? READ * 2.2 : READ) : now.state === "skipped" ? 0 : null;
     if (wait === null) return;
     const timer = setTimeout(shown < now.lines.length ? () => setShown(shown + 1) : next, wait);
     return () => clearTimeout(timer);
