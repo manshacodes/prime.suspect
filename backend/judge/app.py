@@ -161,8 +161,9 @@ async def reveal():
 async def reset():
     """Put the show back to a healthy start with ten minutes on the clock."""
     global sealed
-    await rows(db, "DELETE FROM releases")
     await release("Opening night", HEALTHY)
+    # Only now drop the older ones, so there is never a moment without a live release.
+    await rows(db, "DELETE FROM releases WHERE id < (SELECT max(id) FROM releases)")
     await set_clues(False)
     async for key in cache.scan_iter("fx:*", count=500):
         await cache.unlink(key)

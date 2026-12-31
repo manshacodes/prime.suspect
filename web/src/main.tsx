@@ -6,13 +6,14 @@ import { Masthead, pathNow, SAMPLE } from "./Masthead";
 import { ReportPage } from "./ReportPage";
 import { RoomPage } from "./RoomPage";
 import { ShowPage } from "./ShowPage";
+import { StoryPage } from "./story/StoryPage";
 import { WebsitePage } from "./WebsitePage";
 import "@fontsource-variable/archivo/wdth.css";
 import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/600.css";
 import "./style.css";
 
-const pages = { "/": ShowPage, "/room": RoomPage, "/judge": JudgePage, "/case": CasePage, "/website": WebsitePage, "/report": ReportPage };
+const pages = { "/": StoryPage, "/party": ShowPage, "/room": RoomPage, "/judge": JudgePage, "/case": CasePage, "/website": WebsitePage, "/report": ReportPage };
 
 function App() {
   const [path, setPath] = useState(pathNow);
@@ -22,7 +23,8 @@ function App() {
     return () => removeEventListener("hashchange", turn);
   }, []);
   const Page = pages[path as keyof typeof pages] ?? pages["/"];
-  return <><Masthead path={path} /><Page /></>;
+  // The story guides people by itself. The menu comes with every other page.
+  return <>{Page !== StoryPage && <Masthead path={path} />}<Page /></>;
 }
 
 // The sample version answers every request inside the browser, with cases recorded from a test run.
