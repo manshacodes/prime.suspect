@@ -23,7 +23,7 @@ export function PaperFace({ p, c, all, done }: { p: Paper; c: Case; all: Detecti
       return (
         <>
           <small>Saved check {p.tried.id}</small>
-          <h3>{p.tried.cause}</h3>
+          <h3 className={p.tried.cause.length > 40 ? "long" : ""}>{p.tried.cause}</h3>
           <table>
             <thead><tr><th /><th>Then</th><th>Now</th></tr></thead>
             <tbody>

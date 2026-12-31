@@ -49,7 +49,8 @@
 .file > .ink { right: 3%; bottom: auto; top: 5%; font-size: 44px; border-width: 7px; padding: 6px 12px 2px; }
 .file h3 { max-width: 52%; }
 .file h3 { font-size: 30px; }
-.file table { width: 100%; font-size: 26px; border-collapse: collapse; }
+.file h3.long { font-size: 23px; max-width: 62%; }
+.file table { width: 100%; font-size: 23px; border-collapse: collapse; }
 .file th { white-space: nowrap; font-size: 21px; }
 .file th, .file td { padding: 6px 8px 4px 0; border-bottom: 2px solid #0003; text-align: left; vertical-align: top; }
 .file td:not(:first-child) { text-transform: uppercase; white-space: nowrap; }
@@ -60,7 +61,7 @@
 .print img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; mix-blend-mode: multiply; transition: filter 0.8s; }
 .photo h3 { font: 50px/0.9 var(--hand); text-align: center; margin: 14px 0 0; }
 .photo h3.long { font-size: 34px; margin-top: 8px; }
-.fact h3 { font-size: 28px; } .fact small { font-size: 17px; }
+.fact h3 { font-size: 26px; line-height: 1.08; } .fact small { font-size: 17px; }
 .fact h3.long { font-size: 26px; }
 .marker { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .marker path { fill: none; stroke: #e30613; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; mix-blend-mode: multiply; }

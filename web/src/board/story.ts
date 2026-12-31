@@ -48,7 +48,7 @@ export function tell(c: Case, all: Detective): Story {
     else if (name === "recent_releases") papers.push({ id: name, kind: "memo", result, x: 2690, y: 575, w: 460, h: 430, tilt: -1.7 });
     else {
       const [x, y] = PLACES[name] ?? [1335, 1130];
-      papers.push({ id: name, kind: "fact", result, x, y, w: 345, h: 385, tilt: tilt(name.length) });
+      papers.push({ id: name, kind: "fact", result, x, y, w: 345, h: 408, tilt: tilt(name.length) });
     }
     beat(name, wide ? [] : [name], `${result.about}${result.ok ? "." : ". That clue is missing."}`, 750);
   };
@@ -56,7 +56,7 @@ export function tell(c: Case, all: Detective): Story {
   // 1. Old answers are tried first, with no AI.
   c.saved_tried.forEach((tried, i) => {
     const id = `file${tried.id}`;
-    papers.push({ id, kind: "file", tried, x: 470 + i * 90, y: 90 + i * 70, w: 580, h: 370, tilt: -2 + i * 3 });
+    papers.push({ id, kind: "file", tried, x: 470 + i * 90, y: 90 + i * 70, w: 580, h: 395, tilt: -2 + i * 3 });
     threads.push({ id: `t-${id}`, from: id, to: "incident", low: true, after: id, cut: tried.matched ? undefined : `${id}:stamp` });
     beat(id, [id, "incident"], `Looks like an old case. Trying saved check ${tried.id}, with no AI.`, 1100);
     [...new Set(tried.compared.map((f) => checkOf(f.fact)))].forEach((n) => pinCheck(n));
