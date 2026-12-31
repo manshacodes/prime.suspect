@@ -15,19 +15,19 @@ SUSPECTS = {
     # suspect: (fact that settles it, value that convicts, fix, cause)
     "Redis memory": (
         "redis_memory.memory_full", True, "clear_firework_cache",
-        "Redis is full, so it refuses new wishes",
+        "Redis is full, so it refuses new calls",
     ),
     "Worker queue": (
         "queue_routing.queue_names_match", False, "restore_worker_queue",
-        "The worker is reading a different queue from the one wishes go to",
+        "The worker is reading a different queue from the one calls go to",
     ),
     "Database connections": (
         "database.connections_exhausted", True, "free_database_connections",
-        "The big screens used up every database connection, so wishes cannot be saved",
+        "The big screens used up every database connection, so calls cannot connect",
     ),
-    "Stuck wish": (
-        "front_of_queue.oldest_wish_readable", False, "set_broken_wish_aside",
-        "One broken wish is stuck at the front and blocks everyone behind it",
+    "Stuck call": (
+        "front_of_queue.oldest_call_readable", False, "set_broken_call_aside",
+        "One broken call is stuck at the front and blocks every call behind it",
     ),
 }
 
@@ -38,7 +38,7 @@ CLAIMS = {
     "clock failed": ("The clock is wrong", "show_clock.clock_correct", False),
     "no free connections": ("The database is out of connections", "database.connections_exhausted", True),
     "too many connections for role": ("The show is out of connections", "database.connections_exhausted", True),
-    "could not read the oldest wish": ("A wish is unreadable", "front_of_queue.oldest_wish_readable", False),
+    "could not read the oldest call": ("A call is unreadable", "front_of_queue.oldest_call_readable", False),
     "worker crashed": ("The worker is not running", "worker_alive.worker_running", False),
 }
 

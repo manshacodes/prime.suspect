@@ -16,6 +16,8 @@ The parts can run at once against two copies of the app (see the README).
 """
 
 import sys
+import time
+import urllib.error
 
 from client import DIAGNOSED, call, healthy_start, post, wait_for_case
 
@@ -24,7 +26,7 @@ FAULTS = {
     "redis_full": "clear_firework_cache",
     "wrong_queue": "restore_worker_queue",
     "db_connections": "free_database_connections",
-    "stuck_wish": "set_broken_wish_aside",
+    "stuck_call": "set_broken_call_aside",
 }
 
 
@@ -58,11 +60,11 @@ if "learn" in PARTS:
     expect("Redis full: opens a case and asks for a person when there is no AI", case["state"] == "needs_person")
     expect("Redis full: the check really sees full memory", case["results"]["redis_memory"]["facts"]["memory_full"])
     case = solve(case, "Firework frames filled Redis", "clear_firework_cache",
-                 ["redis_memory.memory_full", "send_path.web_accepts_wishes", "worker_alive.worker_running"])
-    expect("Redis full: the fix brings a real wish through", case["state"] == "resolved")
+                 ["redis_memory.memory_full", "send_path.web_accepts_calls", "worker_alive.worker_running"])
+    expect("Redis full: the fix brings a real call through", case["state"] == "resolved")
     saved = call("/api/detective")["saved_checks"]
     expect("Only the facts that changed are saved", len(saved) == 1 and
-           saved[0]["signature"] == {"redis_memory.memory_full": True, "send_path.web_accepts_wishes": False})
+           saved[0]["signature"] == {"redis_memory.memory_full": True, "send_path.web_accepts_calls": False})
 
     case = start("redis_full")
     expect("Redis full again: saved check fits, 0 AI calls",
@@ -105,10 +107,23 @@ if "every" in PARTS:
         case = start(fault)
         tried = [t["matched"] for t in case["saved_tried"]]
         expect(f"{fault}: all {n} earlier answers are refused", tried == [False] * n)
+        caller = f"Rehearsal {case['id']}"
+        try:
+            post("/api/show/calls", {"name": caller, "to": "Mum", "from_city": "delhi", "to_city": "london"})
+        except urllib.error.HTTPError as error:  # a full Redis refuses the call outright
+            refused = error.code == 503
+        else:
+            refused = False
+        time.sleep(3)
+        connected = lambda: any(c["name"] == caller for c in call("/api/show")["calls"])
+        expect(f"{fault}: a visitor's call does not connect", not connected() and refused == (fault == "redis_full"))
         expect(f"{fault}: the right fix is offered", (case["verdict"] or {}).get("fix") == right)
         post(f"/api/detective/cases/{case['id']}/approve")
         case = wait_for_case(case["id"] - 1, "resolved", "not_sure", "needs_person")
-        expect(f"{fault}: the fix brings a real wish through and is saved", case["state"] == "resolved" and bool(case["saved_as"]))
+        expect(f"{fault}: the fix brings a real call through and is saved", case["state"] == "resolved" and bool(case["saved_as"]))
+        if not refused:
+            time.sleep(3)
+            expect(f"{fault}: the waiting visitor's call connects after the fix", connected())
         case = start(fault)
         tried = [t["matched"] for t in case["saved_tried"]]
         expect(f"{fault} again: only its own saved check fits, 0 AI calls", tried == [False] * n + [True] and not case["ai_calls"])

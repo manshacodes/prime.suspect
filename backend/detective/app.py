@@ -14,6 +14,7 @@ from detective import ai, search
 from detective.checks import FACTS, Tools, facts_of
 from detective.fixes import FIXES, Operator
 from detective.investigator import MAX_AI_CALLS, WAITING, Investigator
+from detective.live import Live
 from detective.mock import MockNebius
 from detective.probe import Probe
 from detective.store import Store
@@ -26,6 +27,7 @@ store = Store(look_db)
 # A real key always wins. The mock only fills in while there is none.
 mocking = not ai.connected() and os.environ.get("NEBIUS_MOCK") == "on"
 brain = MockNebius() if mocking else ai.Nebius()
+live = Live(look_db, look_redis, probe)
 detective = Investigator(Tools(look_db, look_redis, probe), Operator(fix_db, fix_redis), store, brain)
 
 
@@ -65,6 +67,7 @@ async def overview():
         "show_is_healthy": probe.healthy_since is not None,
         "connected": {"nebius": ai.connected(), "tavily": search.connected(), "mock": mocking},
         "max_ai_calls": MAX_AI_CALLS,
+        "live": await live.read(),
         "cases": await store.recent_cases(),
         "saved_checks": await store.saved_checks(),
         "fixes": FIXES,

@@ -25,31 +25,31 @@ FAULTS = {
     },
     "wrong_queue": {
         "label": "The worker is watching the wrong queue",
-        "config": {"worker_queue": "wishes-live"},
+        "config": {"worker_queue": "calls-live"},
     },
     "db_connections": {
         "label": "The big screens used up every database connection",
         "config": {"wall_screens": 60},
     },
-    "stuck_wish": {
-        "label": "A broken wish is jamming the front of the queue",
+    "stuck_call": {
+        "label": "A broken call is jamming the front of the queue",
         "config": {},
     },
 }
-# A wish from an older version of the page: "text" was later renamed "message".
-BROKEN_WISH = {"id": "0", "kind": "guest", "name": "Old page", "text": "Happy New Year!"}
+# A call from an older version of the page, which sent both cities as one "route".
+BROKEN_CALL = {"id": "0", "kind": "guest", "name": "Old page", "to": "Mum", "route": "delhi/london"}
 # A fake log line that blames an innocent part. Nothing is wrong with that part.
 FAKE_CLUES = {
     "clock": ("web", "clock failed: show time is 5h30m ahead of its source"),
-    "database": ("worker", "could not save wish: database has no free connections"),
+    "database": ("worker", "could not connect call: database has no free connections"),
     "worker": ("worker", "worker crashed: unhandled exception in save loop"),
 }
 HEALTHY = {
-    "worker_queue": "wishes",
+    "worker_queue": "calls",
     "fx_frames": 50,
     "fx_ttl_seconds": 60,
     "wall_screens": 2,
-    "banner": "Send a wish into 2027",
+    "banner": "Midnight is close. Call home.",
 }
 
 db = postgres(size=2)
@@ -70,7 +70,7 @@ app = FastAPI(title="Judge", lifespan=lifespan)
 
 
 class Break(BaseModel):
-    fault: Literal["redis_full", "wrong_queue", "db_connections", "stuck_wish", "surprise"]
+    fault: Literal["redis_full", "wrong_queue", "db_connections", "stuck_call", "surprise"]
     hide_clues: bool = False
     fake_clue: Literal["none", "clock", "database", "worker"] = "none"
 
@@ -131,10 +131,10 @@ async def break_show(order: Break):
     # Same title and the same harmless banner change every time, so the release
     # note alone gives nothing away.
     await release(
-        "Midnight release", live | {"banner": "Almost midnight. Make a wish!"} | FAULTS[fault]["config"]
+        "Midnight release", live | {"banner": "Almost midnight. The lines are open."} | FAULTS[fault]["config"]
     )
-    if fault == "stuck_wish":
-        await cache.rpush("wishes", json.dumps(BROKEN_WISH))  # the front of the line
+    if fault == "stuck_call":
+        await cache.rpush("calls", json.dumps(BROKEN_CALL))  # the front of the line
     if order.fake_clue != "none":
         await rows(
             db, "INSERT INTO app_logs (service, level, message) VALUES (%s, 'error', %s)",
@@ -166,7 +166,7 @@ async def reset():
     await set_clues(False)
     async for key in cache.scan_iter("fx:*", count=500):
         await cache.unlink(key)
-    await cache.unlink("wishes", "wishes-live", "wishes-set-aside")
+    await cache.unlink("calls", "calls-live", "calls-set-aside")
     await rows(db, "DELETE FROM app_logs")
     await rows(db, "UPDATE stage SET midnight_at = now() + interval '10 minutes'")
     sealed = None
