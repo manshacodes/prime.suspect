@@ -1,5 +1,10 @@
 import { useState } from "react";
 import { type Case, type Detective, post, type SavedCheck, useAction, usePoll } from "./api";
+import cork from "./art/cork.webp";
+import { CorkBoard, useStory } from "./board/CorkBoard";
+import "./board/board.css";
+import { factNow, plain, yes } from "./facts";
+import { headlineOf } from "./looks";
 
 const STATE: Record<Case["state"], string> = {
   investigating: "Investigating",
@@ -12,7 +17,6 @@ const STATE: Record<Case["state"], string> = {
   closed: "Closed",
 };
 const WORKING = ["investigating", "fixing", "verifying"];
-const yes = (value: boolean | null) => (value === null ? "could not check" : value ? "yes" : "no");
 
 export function CasePage() {
   const { data, offline, refresh } = usePoll<Detective>("/api/detective");
@@ -22,42 +26,46 @@ export function CasePage() {
   const shown = data.cases.find((c) => c.id === picked) ?? data.cases[0];
 
   return (
-    <main className="wide">
+    <main className="case">
       <p className="connections">
-        <span>Show: <b>{data.show_is_healthy ? "wishes are being saved" : "wishes are not being saved"}</b></span>
-        <span>Nebius: <b>{data.connected.nebius ? "key added" : data.connected.mock ? "mock answers, not real AI" : "not connected"}</b></span>
-        <span>Tavily: <b>{data.connected.tavily ? "key added" : "not connected"}</b></span>
+        <span>Show <b className={data.show_is_healthy ? "" : "alarm"}>{data.show_is_healthy ? "wishes are being saved" : "wishes are not being saved"}</b></span>
+        <span>Nebius <b>{data.connected.nebius ? "key added" : data.connected.mock ? "mock answers, not real AI" : "not connected"}</b></span>
+        <span>Tavily <b>{data.connected.tavily ? "key added" : "not connected"}</b></span>
       </p>
-      <p role="alert">{error}</p>
-      <div className="columns">
-        <div>
-          {shown ? (
-            <CaseFile
-              key={shown.id} c={shown} all={data} busy={busy}
-              act={(path, body) => run(() => post(`/api/detective/cases/${shown.id}/${path}`, body))}
-            />
-          ) : (
-            <><h1>No cases yet</h1><p>A case opens by itself when wishes stop being saved.</p></>
-          )}
-        </div>
-        <aside>
+      {error && <p role="alert" className="alert">{error}</p>}
+      {shown ? (
+        <CaseFile
+          key={shown.id} c={shown} all={data} busy={busy}
+          act={(path, body) => run(() => post(`/api/detective/cases/${shown.id}/${path}`, body))}
+        />
+      ) : (
+        <section className="stage">
+          <div className="corkboard empty"><img src={cork} alt="" /><div className="lamp" /></div>
+          <div className="desk"><div><h1>All quiet.</h1><p>The board is empty. A case opens by itself when wishes stop being saved.</p></div></div>
+        </section>
+      )}
+      <div className="sheets">
+        <section>
           <h2>Solved once, saved</h2>
           {data.saved_checks.map((s) => <Saved key={s.id} s={s} all={data} />)}
-          {!data.saved_checks.length && <p>Nothing saved yet.</p>}
+          {!data.saved_checks.length && <p>Nothing saved yet. A solved case leaves a check here, so the same fault needs no AI next time.</p>}
           {!!data.saved_checks.length && (
             <button disabled={busy} onClick={() => run(() => post("/api/detective/forget"))}>Forget all saved checks</button>
           )}
-          <h2>Cases</h2>
+        </section>
+        <section>
+          <h2>All cases</h2>
           <ul className="cases">
             {data.cases.map((c) => (
               <li key={c.id}>
-                <button aria-pressed={c.id === shown?.id} onClick={() => setPicked(c.id === data.cases[0].id ? null : c.id)}>
-                  Case {c.id}: {STATE[c.state]}, {c.ai_calls.length} {c.ai_calls.some((a) => a.mock) ? "mock" : "AI"} calls
+                <button aria-pressed={c.id === shown?.id} onClick={() => { setPicked(c.id === data.cases[0].id ? null : c.id); scrollTo(0, 0); }}>
+                  <b>{String(c.id).padStart(2, "0")}</b> <span>{STATE[c.state]}</span>
+                  <small>{c.ai_calls.length} {c.ai_calls.some((a) => a.mock) ? "mock" : "AI"} calls</small>
                 </button>
               </li>
             ))}
           </ul>
-        </aside>
+        </section>
       </div>
     </main>
   );
@@ -65,140 +73,127 @@ export function CasePage() {
 
 function Saved({ s, all }: { s: SavedCheck; all: Detective }) {
   return (
-    <section>
-      <b>Check {s.id}: {s.cause}</b>
+    <article>
+      <h3>{s.cause}</h3>
       <ul>
-        {Object.entries(s.signature).map(([f, want]) => <li key={f}>{all.facts[f] ?? f}: {yes(want)}</li>)}
+        {Object.entries(s.signature).map(([f, want]) => <li key={f}>{plain(all, f)}: <b>{yes(want)}</b></li>)}
       </ul>
-      <small>From case {s.from_case}, by {s.solved_by}. Used {s.uses} {s.uses === 1 ? "time" : "times"} since, with no AI.</small>
-    </section>
+      <small>Check {s.id}, from case {s.from_case}, solved by {s.solved_by}. Used {s.uses} {s.uses === 1 ? "time" : "times"} since, with no AI.</small>
+    </article>
   );
 }
 
 function CaseFile({ c, all, busy, act }: {
   c: Case; all: Detective; busy: boolean; act: (path: string, body?: unknown) => void;
 }) {
+  const { story, done, now, look, playing, replay, finish } = useStory(c, all);
   const mock = c.ai_calls.some((a) => a.mock);
+  // The words wait for the board, so the ending is not given away early.
+  const told = !playing || (done.has("verdict") && c.state !== "resolved");
+  const why = WORKING.includes(c.state) ? undefined : [...c.timeline].reverse().find((t) => ["not_sure", "problem", "closed"].includes(t.kind));
+  const verdict = told ? c.verdict : null;
+
   return (
     <>
-      <h1 className={`state ${c.state}`}>{STATE[c.state]}{WORKING.includes(c.state) && "…"}</h1>
-      <p>
-        Case {c.id}. {c.symptom}. <b>{c.ai_calls.length} {mock ? "mock" : "AI"} calls</b>{" "}
-        {mock && <mark>not real AI</mark>}
-        {c.route === "ai" && ` (limit ${all.max_ai_calls} for each look)`}
-        {c.diagnosis_seconds !== null && `, ${c.diagnosis_seconds} seconds`}
-      </p>
+      <section className={`stage ${playing ? "playing" : ""}`}>
+        <CorkBoard c={c} all={all} story={story} done={done} focus={look} />
+        <div className="desk" aria-live="polite">
+          <div>
+            <h1 key={told ? c.state : "open"}>{told ? headlineOf(c) : "Who stopped the wishes?"}</h1>
+            <p>
+              {playing && now ? now.text : c.verdict ? <b>{c.verdict.cause}</b> : why?.text ?? `${STATE[c.state]}${WORKING.includes(c.state) ? "…" : ""}`}
+            </p>
+            <small>
+              <b>{c.ai_calls.length} {mock ? "mock calls, not real AI" : "AI calls"}</b>
+              {c.diagnosis_seconds !== null && `, ${c.diagnosis_seconds < 1 ? "less than a second" : `${c.diagnosis_seconds} seconds`} to work out`}
+            </small>
+          </div>
+          <div>
+            {verdict && (
+              <>
+                <p><b>{all.fixes[verdict.fix]?.label}.</b> {all.fixes[verdict.fix]?.does}</p>
+                {c.state === "awaiting_approval" && <button className="main" disabled={busy} onClick={() => act("approve")}>Approve this fix</button>}
+                {WORKING.includes(c.state) && <p className="now">{STATE[c.state]}…</p>}
+              </>
+            )}
+            {told && c.state === "not_sure" && !!c.missing.length && <ul>{c.missing.map((m, i) => <li key={i}>{m}</li>)}</ul>}
+            <button className="quiet" onClick={playing ? finish : replay}>{playing ? "Skip to the end" : "Play it again"}</button>
+          </div>
+        </div>
+      </section>
 
-      {c.saved_tried.map((s, i) => (
-        <section key={i} className={s.matched ? "good" : "bad"}>
-          <h2>{s.matched ? `Saved check ${s.id} fits. No AI needed.` : `Copycat. Saved check ${s.id} refused.`}</h2>
-          <p>Saved cause: {s.cause}</p>
-          <table>
-            <thead><tr><th>Fact</th><th>Last time</th><th>Now</th></tr></thead>
-            <tbody>
-              {s.compared.map((f) => (
-                <tr key={f.fact} className={f.expected === f.seen ? "" : "differs"}>
-                  <td>{f.meaning}</td><td>{yes(f.expected)}</td><td>{yes(f.seen)}</td>
-                </tr>
+      {told && (c.state === "not_sure" || c.state === "needs_person") && <Decide c={c} all={all} busy={busy} act={act} />}
+
+      <div className="sheets">
+        {told && !!c.clues?.length && (
+          <section>
+            <h2>What the logs claim {mock && <mark>mock reading, real checks</mark>}</h2>
+            <p>A log line alone cannot convict anyone. Each claim is compared with a real check.</p>
+            <ul className="clues">
+              {c.clues.map((clue, i) => (
+                <li key={i} className={clue.stamp === "does not match" ? "false-clue" : ""}>
+                  <q>{clue.quote}</q>{" "}
+                  <b>{{ matches: "Matches the facts", "does not match": "Doesn't match the facts", "not checked": "Not checked" }[clue.stamp]}</b>
+                  {clue.stamp !== "not checked" && <small> {plain(all, clue.tested_by)}: {yes(factNow(c, clue.tested_by))}</small>}
+                </li>
               ))}
-            </tbody>
-          </table>
-        </section>
-      ))}
-
-      {c.verdict && (
-        <section className="good">
-          <h2>{c.verdict.cause}</h2>
-          <p>Proof:</p>
-          <ul>{c.verdict.proof.map((f) => <li key={f}>{all.facts[f] ?? f}: {yes(factNow(c, f))}</li>)}</ul>
-          <p><b>{all.fixes[c.verdict.fix]?.label}.</b> {all.fixes[c.verdict.fix]?.does}</p>
-          {c.state === "awaiting_approval" && <button className="main" disabled={busy} onClick={() => act("approve")}>Approve this fix</button>}
-        </section>
-      )}
-
-      {c.state === "not_sure" && !!c.missing.length && (
-        <section>
-          <h2>What is missing</h2>
-          <ul>{c.missing.map((m, i) => <li key={i}>{m}</li>)}</ul>
-        </section>
-      )}
-      {(c.state === "not_sure" || c.state === "needs_person") && <Decide c={c} all={all} busy={busy} act={act} />}
-
-      {!!c.suspects.length && (
-        <>
-          <h2>Suspects {mock && <mark>mock</mark>}</h2>
-          <div className="suspects">
+            </ul>
+          </section>
+        )}
+        {told && !!c.suspects.length && (
+          <section>
+            <h2>The suspects {mock && <mark>mock</mark>}</h2>
             {c.suspects.map((s) => (
-              <section key={s.name} className={s.status}>
-                <b>{s.name}</b> <span>({s.status === "prime" ? "prime suspect" : s.status})</span>
+              <article key={s.name}>
+                <h3>{s.name}, {s.status === "prime" ? "prime suspect" : s.status === "cleared" ? "cleared" : "still open"}</h3>
                 <ul>
                   {s.evidence_for.map((e, i) => <li key={`f${i}`}>For: {e}</li>)}
                   {s.evidence_against.map((e, i) => <li key={`a${i}`}>Against: {e}</li>)}
                 </ul>
-              </section>
+              </article>
             ))}
-          </div>
-        </>
-      )}
-
-      {!!c.clues?.length && (
+          </section>
+        )}
+        {told && c.sceptic && (
+          <section>
+            <h2>The sceptic {c.sceptic.holds ? "could not break it" : "objects"} {mock && <mark>mock</mark>}</h2>
+            <p>{c.sceptic.strongest_objection}</p>
+          </section>
+        )}
+        {c.search && (
+          <section>
+            <h2>Web search by Tavily</h2>
+            <p>{c.search.problem ? "Would search for" : "Searched for"}: <q>{c.search.query}</q></p>
+            {c.search.problem && <p>{c.search.problem}</p>}
+            <ul>{c.search.results.map((r) => <li key={r.url}><a href={r.url} target="_blank" rel="noreferrer">{r.title}</a>{r.official && " (official docs)"}</li>)}</ul>
+          </section>
+        )}
         <section>
-          <h2>What the logs claim {mock && <mark>mock reading, real checks</mark>}</h2>
-          <p>A log line alone cannot convict anyone. Each claim is compared with a real check.</p>
-          <ul className="clues">
-            {c.clues.map((clue, i) => (
-              <li key={i} className={clue.stamp === "does not match" ? "false-clue" : ""}>
-                <q>{clue.quote}</q><br />
-                <b>{{ matches: "Matches the facts", "does not match": "Doesn't match the facts", "not checked": "Not checked" }[clue.stamp]}</b>
-                {clue.stamp !== "not checked" && ` (${all.facts[clue.tested_by]}: ${yes(factNow(c, clue.tested_by))})`}
+          <h2>Evidence</h2>
+          {Object.values(c.results).map((r) => (
+            <details key={r.check}>
+              <summary>{r.about}{!r.ok && <b className="alarm"> Clue missing</b>}</summary>
+              {r.ok ? <pre>{JSON.stringify({ ...r.readings, ...r.facts }, null, 2)}</pre> : <p>{r.missing_because}</p>}
+            </details>
+          ))}
+        </section>
+        <section>
+          <h2>Timeline</h2>
+          <ol className="timeline">
+            {c.timeline.map((t, i) => (
+              <li key={i} className={t.kind}>
+                <time>{new Date(t.at).toLocaleTimeString([], { hour12: false })}</time>
+                <span>{t.role && <b>{mock ? "Mock" : "AI"} {t.role}: </b>}{t.text}</span>
               </li>
             ))}
-          </ul>
+          </ol>
+          {c.ai_calls.map((a, i) => (
+            <small key={i} className="receipt">AI call {i + 1}: {a.role}, {a.model}, {a.seconds}s, {a.tokens ?? "unknown"} tokens</small>
+          ))}
         </section>
-      )}
-
-      {c.sceptic && (
-        <section>
-          <h2>The sceptic {c.sceptic.holds ? "could not break it" : "objects"} {mock && <mark>mock</mark>}</h2>
-          <p>{c.sceptic.strongest_objection}</p>
-        </section>
-      )}
-
-      {c.search && (
-        <section>
-          <h2>Web search by Tavily</h2>
-          <p>{c.search.problem ? "Would search for" : "Searched for"}: <q>{c.search.query}</q></p>
-          {c.search.problem && <p>{c.search.problem}</p>}
-          <ul>{c.search.results.map((r) => <li key={r.url}><a href={r.url} target="_blank" rel="noreferrer">{r.title}</a>{r.official && " (official docs)"}</li>)}</ul>
-        </section>
-      )}
-
-      <h2>Evidence</h2>
-      {Object.values(c.results).map((r) => (
-        <details key={r.check}>
-          <summary>{r.about}{!r.ok && <b>: clue missing</b>}</summary>
-          {r.ok ? <pre>{JSON.stringify({ ...r.readings, ...r.facts }, null, 2)}</pre> : <p>{r.missing_because}</p>}
-        </details>
-      ))}
-
-      <h2>Timeline</h2>
-      <ol className="timeline">
-        {c.timeline.map((t, i) => (
-          <li key={i} className={t.kind}>
-            <time>{new Date(t.at).toLocaleTimeString()}</time> {t.role && <b>{mock ? "Mock" : "AI"} {t.role}: </b>}{t.text}
-          </li>
-        ))}
-      </ol>
-      {c.ai_calls.map((a, i) => (
-        <small key={i} className="receipt">AI call {i + 1}: {a.role}, {a.model}, {a.seconds}s, {a.tokens ?? "unknown"} tokens</small>
-      ))}
+      </div>
     </>
   );
-}
-
-function factNow(c: Case, fact: string): boolean | null {
-  const [check, name] = fact.split(".");
-  return c.results[check]?.facts[name] ?? null;
 }
 
 /** Lets the engineer solve the case by hand. It is saved the same way an AI answer is. */
@@ -212,16 +207,19 @@ function Decide({ c, all, busy, act }: {
   const toggle = (f: string) => setProof((p) => (p.includes(f) ? p.filter((x) => x !== f) : [...p, f]));
 
   return (
-    <section>
-      <h2>Solve it yourself</h2>
-      <button disabled={busy} onClick={() => act("look-again")}>Investigate again</button>
+    <section className="sheet decide">
+      <div>
+        <h2>Solve it yourself</h2>
+        <p>Tick the facts that prove it, name the cause and choose a fix. Your answer is saved like any other.</p>
+        <button disabled={busy} onClick={() => act("look-again")}>Investigate again</button>
+      </div>
       <form onSubmit={(e) => { e.preventDefault(); act("decide", { cause, fix, proof }); }}>
         <fieldset>
           <legend>Which facts prove it?</legend>
           {facts.map((f) => (
             <label key={f} className="tick">
               <input type="checkbox" checked={proof.includes(f)} onChange={() => toggle(f)} />
-              {all.facts[f]}: <b>{yes(factNow(c, f))}</b>
+              {plain(all, f)}: <b>{yes(factNow(c, f))}</b>
             </label>
           ))}
         </fieldset>

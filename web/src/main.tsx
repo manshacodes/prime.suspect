@@ -2,6 +2,9 @@ import { createRoot } from "react-dom/client";
 import { CasePage } from "./CasePage";
 import { JudgePage } from "./JudgePage";
 import { ShowPage } from "./ShowPage";
+import "@fontsource-variable/archivo/wdth.css";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/600.css";
 import "./style.css";
 
 const pages = { "/": ShowPage, "/judge": JudgePage, "/case": CasePage };
