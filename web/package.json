@@ -8,10 +8,13 @@
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.2",
+    "@fontsource/anton": "^6.0.2",
     "@fontsource/covered-by-your-grace": "^6.0.0",
     "@fontsource/homemade-apple": "^6.0.0",
     "@fontsource/ibm-plex-mono": "^6.0.2",
+    "@fontsource/oswald": "^6.0.2",
     "@fontsource/reenie-beanie": "^6.0.0",
+    "@fontsource/tinos": "^6.0.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

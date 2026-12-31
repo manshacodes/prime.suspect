@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { type Case, type Detective, post, type SavedCheck, useAction, usePoll } from "./api";
-import cork from "./art/cork.webp";
-import { CorkBoard, useStory } from "./board/CorkBoard";
+import wall from "./art/newsprint.webp";
+import { Board, useStory } from "./board/Board";
 import "./board/board.css";
 import { factNow, plain, yes } from "./facts";
 import { headlineOf } from "./looks";
@@ -41,7 +41,7 @@ export function CasePage() {
         />
       ) : (
         <section className="stage">
-          <div className="corkboard empty"><img src={cork} alt="" /><div className="lamp" /></div>
+          <div className="board empty"><img src={wall} alt="" /><div className="lamp" /></div>
           <div className="desk"><div><h1>All quiet.</h1><p>The board is empty. A case opens by itself when wishes stop being saved.</p></div></div>
         </section>
       )}
@@ -97,7 +97,7 @@ function CaseFile({ c, all, busy, act }: {
   return (
     <>
       <section className={`stage ${playing ? "playing" : ""}`}>
-        <CorkBoard c={c} all={all} story={story} done={done} focus={look} />
+        <Board c={c} all={all} story={story} done={done} focus={look} />
         <div className="desk" aria-live="polite">
           <div>
             <h1 key={told ? c.state : "open"}>{told ? headlineOf(c) : "Who stopped the wishes?"}</h1>
@@ -109,10 +109,12 @@ function CaseFile({ c, all, busy, act }: {
               {c.diagnosis_seconds !== null && `, ${c.diagnosis_seconds < 1 ? "less than a second" : `${c.diagnosis_seconds} seconds`} to work out`}
             </small>
           </div>
+          <Sureness c={c} all={all} done={done} told={!!verdict} />
           <Terminal c={c} story={story} done={done} playing={playing} />
           <div>
             {verdict && (
               <>
+                <h2>{c.state === "resolved" ? "What fixed it" : "What approving does"}</h2>
                 <p><b>{all.fixes[verdict.fix]?.label}.</b> {all.fixes[verdict.fix]?.does}</p>
                 {c.state === "awaiting_approval" && <button className="main" disabled={busy} onClick={() => act("approve")}>Approve this fix</button>}
                 {WORKING.includes(c.state) && <p className="now">{STATE[c.state]}…</p>}
@@ -195,6 +197,26 @@ function CaseFile({ c, all, busy, act }: {
         </section>
       </div>
     </>
+  );
+}
+
+/** Why the engineer can trust the answer. Every line is counted from the case, nothing is estimated. */
+function Sureness({ c, all, done, told }: { c: Case; all: Detective; done: Set<string>; told: boolean }) {
+  const cleared = c.suspects.filter((s) => s.status === "cleared").length;
+  const lies = told ? c.clues?.filter((x) => x.stamp === "does not match").length ?? 0 : 0;
+  const checks = Object.values(c.results).filter((r) => r.ok && (told || done.has(r.check))).length;
+  return (
+    <div className="sure">
+      <h2>How sure is it?</h2>
+      <dl>
+        <div><dt>Checked live</dt><dd>{checks} {checks === 1 ? "part" : "parts"} of the site</dd></div>
+        {told && !!c.suspects.length && <div><dt>Ruled out</dt><dd>{cleared} of {c.suspects.length} suspects</dd></div>}
+        {told && c.verdict?.saved_check && <div><dt>Seen before</dt><dd>Matches saved check {c.verdict.saved_check}</dd></div>}
+        {told && c.verdict?.proof.slice(0, 2).map((f) => <div key={f}><dt>Proof</dt><dd>{plain(all, f)}: <b>{yes(factNow(c, f))}</b></dd></div>)}
+        {!!lies && <div><dt>False clues</dt><dd>{lies} log {lies === 1 ? "claim" : "claims"} thrown out</dd></div>}
+        {told && c.sceptic && <div><dt>Second look</dt><dd>{c.sceptic.holds ? "No better answer found" : "Has an objection"}</dd></div>}
+      </dl>
+    </div>
   );
 }
 

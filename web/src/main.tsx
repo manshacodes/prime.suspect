@@ -21,6 +21,10 @@ createRoot(document.getElementById("root")!).render(
         <feDisplacementMap in="SourceGraphic" in2="n" scale="5" result="rough" />
         <feComposite in="rough" in2="holes" operator="in" />
       </filter>
+      <filter id="scissors" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="3" seed="5" result="n" />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="13" />
+      </filter>
       <filter id="marker" x="-10%" y="-10%" width="120%" height="120%">
         <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="8" result="n" />
         <feDisplacementMap in="SourceGraphic" in2="n" scale="5" />
@@ -31,7 +35,7 @@ createRoot(document.getElementById("root")!).render(
       <a href="/" aria-current={Page === ShowPage ? "page" : undefined}>The show</a>
       <a href="/judge" aria-current={Page === JudgePage ? "page" : undefined}>Judge</a>
       <a href="/case" aria-current={Page === CasePage ? "page" : undefined}>Case file</a>
-      <Snow />
+      {Page === ShowPage && <Snow />}
     </nav>
     <Page />
   </>,

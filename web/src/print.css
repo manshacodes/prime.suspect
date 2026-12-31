@@ -1,0 +1,29 @@
+/* What the detective screens are printed with: newsprint, ink, stamps, marker and red cut-out numbers. */
+@import "@fontsource/anton";
+@import "@fontsource/oswald/500.css";
+@import "@fontsource/tinos/400.css";
+@import "@fontsource/tinos/700.css";
+@font-face { font-family: Gabriele; src: url(./fonts/gabriele.woff2) format("woff2"); font-weight: 100 900; font-display: swap; } /* by Fontgrube, see fonts/gabriele-licence.txt */
+
+:root { --head: Anton, Impact, sans-serif; --label: Oswald, sans-serif; --serif: Tinos, "Times New Roman", serif; --old: Gabriele, "Courier New", monospace; --news: #ebe6da; --black: #1f1a1c; }
+
+.row-line { display: flex; justify-content: space-between; gap: 1em; font: 500 19px/1.2 var(--label); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+.cutout { position: absolute; overflow: visible; filter: drop-shadow(2px 5px 3px #0007); }
+.cutout text { font: 210px/1 var(--head); fill: var(--red); }
+.cutout .edge { fill: #f4f0e6; stroke: #f4f0e6; stroke-width: 24; stroke-linejoin: round; filter: url(#scissors); }
+.stamp { position: absolute; width: 300px; overflow: visible; mix-blend-mode: multiply; rotate: -9deg; opacity: 0.9; }
+.stamp circle, .stamp path { fill: none; stroke: var(--red); stroke-width: 7; } .stamp path { stroke-width: 4; }
+.stamp .band { fill: var(--red); }
+.stamp text { font: 60px/1 var(--head); letter-spacing: 0.02em; text-transform: uppercase; fill: #efeadf; }
+.marker { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.marker path { fill: none; stroke: var(--red); stroke-width: 15; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; mix-blend-mode: multiply; filter: url(#marker); }
+.marker .ring { transform: scale(1.1, 1.06); transform-origin: 50% 50%; }
+.prime .ring, .guilty .ring { animation: ink 0.8s 0.35s ease-in-out forwards; }
+.cleared .cross { animation: ink 0.2s 0.1s linear forwards; } .cleared .cross.two { animation-delay: 0.34s; }
+@keyframes ink { from { opacity: 1; } to { opacity: 1; stroke-dashoffset: 0; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .stamp { animation: stamp 0.3s cubic-bezier(0.5, 0, 0.9, 0.5) both; }
+  @keyframes stamp { from { opacity: 0; scale: 2.8; } 82% { scale: 0.94; } to { opacity: 0.9; scale: 1; } }
+}
+@media (prefers-reduced-motion: reduce) { .marker path { animation-duration: 1ms !important; animation-delay: 0s !important; } }
