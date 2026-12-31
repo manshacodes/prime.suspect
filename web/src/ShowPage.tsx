@@ -52,7 +52,7 @@ export function ShowPage() {
           <path className="hand" d="M1200 555V310" style={{ rotate: `${-left / 120}deg` }} strokeWidth="34" />
           <path className="hand" d="M1200 565V175" style={{ rotate: `${-left / 10}deg` }} strokeWidth="20" />
           <path className="hand second" d="M1200 610V150" style={{ rotate: `${-left * 6}deg` }} strokeWidth="9" />
-          <circle cx="1200" cy="520" r="22" fill="#c8211b" />
+          <circle cx="1200" cy="520" r="22" fill="#e30613" />
         </svg>
         <Sky party={left === 0} />
         <h1 className="floor">

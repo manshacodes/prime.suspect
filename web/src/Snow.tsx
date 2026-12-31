@@ -10,7 +10,7 @@ export function Snow() {
     if (!on) return;
     const canvas = ref.current!, pen = canvas.getContext("2d")!;
     // Two flakes with six arms, white and red, each drawn once and then stamped at every size.
-    const [white, red] = ["#fff", "#e3231b"].map((colour) => {
+    const [white, red] = ["#fff", "#e30613"].map((colour) => {
       const flake = document.createElement("canvas");
       flake.width = flake.height = 48;
       const f = flake.getContext("2d")!;
