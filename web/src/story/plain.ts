@@ -26,6 +26,8 @@ export function plain(story: Story, c: Case): Story {
         const at = proof.indexOf(p.id);
         if (at < 0) return null;
         const guilty = c.suspects.findIndex((s) => s === prime);
+        // A saved check has only one photo, in the middle, so its proof fits beside it.
+        if (!c.suspects.length) return { ...p, x: 2060 + at * 420, y: 620 };
         const x = guilty < 0 ? 1500 : 1500 + (guilty - (suspects - 1) / 2) * Math.min(640, 2700 / suspects);
         return { ...p, x: x + (at - (proof.length - 1) / 2) * 420, y: 1150 };
       }
