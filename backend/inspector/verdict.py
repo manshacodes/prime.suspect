@@ -78,7 +78,8 @@ def judge(host: str, r: dict) -> dict:
                 docs=("domain clientHold serverHold redemption period how to restore", ["icann.org"]),
             )
     else:
-        case.set("domain", "unknown", "The public registration record could not be read.")
+        case.set("domain", "unknown", "This practice name is made up, so nobody can register it." if domain.get("made_up")
+                 else "The public registration record could not be read.")
 
     if not codes:
         return case.end(

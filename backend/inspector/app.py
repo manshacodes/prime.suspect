@@ -40,6 +40,8 @@ class Investigation:
 
     def __init__(self, target: Address, world: World, light: bool = False, practice: bool = False) -> None:
         self.target, self.world, self.readings, self.light, self.practice = target, world, {}, light, practice
+        if practice:
+            self.readings["registration"] = {"known": False, "made_up": True}
         self.case = {
             "id": secrets.token_urlsafe(8), "host": target.host, "url": target.url, "state": "investigating",
             "opened_at": now(), "closed_at": None, "steps": [], "verdict": None,
@@ -75,7 +77,7 @@ class Investigation:
         world, target = self.world, self.target
         names, *_ = await asyncio.gather(
             self.step("names", checks.names(world, target)),
-            *([] if self.practice or "registration" in self.readings else [self.step("registration", checks.registration(world, target))]),
+            *([] if "registration" in self.readings else [self.step("registration", checks.registration(world, target))]),
         )
         if names is None:
             self.readings["names"] = {"answers": {}, "codes": [], "ips": [], "private": False}
