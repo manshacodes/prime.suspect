@@ -52,7 +52,8 @@ cp .env.example .env      # then paste your keys into .env
 ./start.sh
 ```
 
-Open http://localhost:8080 for the site, `/judge` to break it, and `/case` for the case file.
+Open http://localhost:8080 and press "Start the story". It guides you through one whole case.
+To skip it, open `/judge` to break the site and `/case` for the case file.
 Before a demo, run `./start.sh fresh`. It resets the show, forgets every saved check, and says READY
 only when a test call has really reached the database.
 
@@ -94,6 +95,7 @@ browser -> web (nginx) -> show -> Redis queue -> worker -> Postgres
 |---|---|
 | `backend/show` | the web server and the worker |
 | `backend/judge` | the four real faults and the sealed envelope |
+| `web/src/story` | the guided story, the first thing people see |
 | `backend/inspector` | checks any public website from outside: `guard.py` says where it may go, `verdict.py` holds the rules |
 | `backend/detective` | alarm, checks, AI, search, saved checks, fixes |
 | `web/src` | the three screens, in React and TypeScript. Colours are at the top of `style.css`, headlines and pictures in `looks.ts` |
