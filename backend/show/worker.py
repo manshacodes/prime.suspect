@@ -1,6 +1,6 @@
-"""Takes wishes off the queue and saves them in the database, oldest first.
+"""Connects calls: takes them off the queue and saves them in the database, oldest first.
 
-A wish leaves the queue only after it is saved, so a failure never loses one.
+A call leaves the queue only after it is saved, so a failure never loses one.
 """
 
 import asyncio
@@ -10,34 +10,34 @@ import psycopg
 from redis.exceptions import RedisError
 
 from common.clients import postgres, redis
-from show.common import beat, live_config, log, read_wish
+from show.common import CALL_FIELDS, beat, live_config, log, read_call
 
 
-async def save(wish: dict) -> None:
+async def save(call: dict) -> None:
     """Uses its own short connection, so a slow save cannot block the heartbeat."""
     async with await psycopg.AsyncConnection.connect(os.environ["DATABASE_URL"]) as conn:
         await conn.execute(
-            """INSERT INTO wishes (id, kind, name, message, sent_at)
-               VALUES (%s, %s, %s, %s, %s) ON CONFLICT DO NOTHING""",
-            (wish["id"], wish["kind"], wish["name"], wish["message"], wish["sent_at"]),
+            """INSERT INTO calls (id, kind, name, "to", from_city, to_city, sent_at)
+               VALUES (%s, %s, %s, %s, %s, %s, %s) ON CONFLICT DO NOTHING""",
+            [call[field] for field in CALL_FIELDS],
         )
-        if wish["kind"] == "probe":
+        if call["kind"] == "probe":
             await conn.execute(
-                "DELETE FROM wishes WHERE kind = 'probe' AND saved_at < now() - interval '2 minutes'"
+                "DELETE FROM calls WHERE kind = 'probe' AND saved_at < now() - interval '2 minutes'"
             )
 
 
 async def save_oldest(queue, name: str) -> str | None:
-    """Saves one wish. Returns "saved", None if the queue is empty, or what went wrong."""
+    """Saves one call. Returns "saved", None if the queue is empty, or what went wrong."""
     oldest = await queue.lindex(name, -1)
     if oldest is None:
         return None
     try:
-        await save(read_wish(oldest))
+        await save(read_call(oldest))
     except ValueError as error:
-        return f"could not read the oldest wish, trying it again: {error}"
+        return f"could not read the oldest call, trying it again: {error}"
     except psycopg.Error as error:
-        return f"could not save wish, trying it again: {str(error).split('FATAL:')[-1].strip()}"
+        return f"could not connect call, trying it again: {str(error).split('FATAL:')[-1].strip()}"
     await queue.lrem(name, -1, oldest)
     return "saved"
 

@@ -1,6 +1,7 @@
-"""The alarm. Sends a small test wish every two seconds and checks that it gets saved."""
+"""The alarm. Sends a small test call every two seconds and checks that it connects."""
 
 import asyncio
+import random
 import time
 from collections import deque
 from dataclasses import dataclass, field
@@ -12,6 +13,7 @@ from common.clients import rows
 
 EVERY_SECONDS = 2
 ALERT_AFTER_SECONDS = 8
+CITIES = ["delhi", "mumbai", "london", "new-york", "tokyo", "sydney", "paris", "dubai", "singapore", "toronto"]
 
 
 @dataclass
@@ -19,6 +21,8 @@ class Sent:
     at: float
     status: int | None
     id: str | None
+    from_city: str = ""
+    to_city: str = ""
     saved: bool = False
 
 
@@ -31,10 +35,11 @@ class Probe:
     healthy_since: float | None = None
 
     async def send(self) -> Sent:
-        wish = {"name": "Prime Suspect", "message": "test wish", "kind": "probe"}
-        entry = Sent(time.monotonic(), None, None)
+        start, end = random.sample(CITIES, 2)
+        call = {"name": "Prime Suspect", "to": "Test line", "from_city": start, "to_city": end, "kind": "probe"}
+        entry = Sent(time.monotonic(), None, None, start, end)
         try:
-            answer = await self.http.post("/api/show/wishes", json=wish)
+            answer = await self.http.post("/api/show/calls", json=call)
             entry.status = answer.status_code
             entry.id = answer.json().get("id") if answer.status_code == 202 else None
         except httpx.HTTPError:
@@ -47,12 +52,12 @@ class Probe:
         if waiting:
             found = {
                 str(r["id"])
-                for r in await rows(self.db, "SELECT id FROM wishes WHERE id = ANY(%s::uuid[])", waiting)
+                for r in await rows(self.db, "SELECT id FROM calls WHERE id = ANY(%s::uuid[])", waiting)
             }
             for s in self.sent:
                 s.saved = s.saved or s.id in found
         now = time.monotonic()
-        # Judge only wishes old enough to have had a fair chance of being saved.
+        # Judge only calls old enough to have had a fair chance of being saved.
         due = [s for s in self.sent if now - s.at > 2]
         if due and due[-1].saved:
             self.healthy_since = self.healthy_since or now
@@ -69,7 +74,7 @@ class Probe:
         return time.monotonic() - self.healthy_since if self.healthy_since else 0.0
 
     async def confirm_recovery(self, timeout: float = 25) -> bool:
-        """True only when a wish sent after this call is really saved."""
+        """True only when a call sent after this call is really saved."""
         started = time.monotonic()
         while time.monotonic() - started < timeout:
             await asyncio.sleep(1)

@@ -16,7 +16,7 @@ from pathlib import Path
 from client import DIAGNOSED, call, healthy_start, post, wait_for_case
 
 RIGHT_FIX = {"redis_full": "clear_firework_cache", "wrong_queue": "restore_worker_queue",
-             "db_connections": "free_database_connections", "stuck_wish": "set_broken_wish_aside"}
+             "db_connections": "free_database_connections", "stuck_call": "set_broken_call_aside"}
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--runs", type=int, default=9)

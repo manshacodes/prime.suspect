@@ -38,7 +38,7 @@ def wait(what: str, ready, timeout: float = 150):
 
 
 def healthy_start() -> int:
-    """Reset the show, wait until wishes flow, and return the newest case number."""
+    """Reset the show, wait until calls flow, and return the newest case number."""
     post("/api/judge/reset")
     time.sleep(6)
     wait("a healthy show", lambda: call("/api/detective")["show_is_healthy"]

@@ -68,7 +68,7 @@ services:
       POSTGRES_PASSWORD: setup-only
     volumes:
       - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
-      - pgdata2:/var/lib/postgresql/data
+      - pgdata3:/var/lib/postgresql/data
     healthcheck:
       test: pg_isready -h 127.0.0.1 -U postgres -d show
       interval: 2s
@@ -79,7 +79,7 @@ services:
     image: redis:7-alpine
     command: redis-server /etc/redis.conf
     volumes: ["./redis/redis.conf:/etc/redis.conf:ro"]
-    labels: { config-version: "2" }  # raise this when redis.conf changes, so Redis restarts
+    labels: { config-version: "3" }  # raise this when redis.conf changes, so Redis restarts
     healthcheck:
       test: redis-cli --user show --pass show --no-auth-warning ping | grep -q PONG
       interval: 2s
@@ -93,4 +93,4 @@ networks:
   judge_data:
 
 volumes:
-  pgdata2:  # a new name, so older copies start with the new database setup
+  pgdata3:  # a new name, so older copies start with the new database setup
