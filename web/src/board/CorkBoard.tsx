@@ -63,7 +63,8 @@ export function CorkBoard({ c, all, story, done, focus }: {
 
   useEffect(() => {
     const point = () => {
-      const { clientWidth: w, clientHeight: h } = view.current!;
+      if (!view.current) return; // A new case has just replaced this board.
+      const { clientWidth: w, clientHeight: h } = view.current;
       const cam = camera.current;
       const cover = Math.max(w / WORLD.w, h / WORLD.h);
       const wide = w < 700 ? Math.max(0.3, h / WORLD.h) : Math.min(w / WORLD.w, h / WORLD.h);
@@ -91,11 +92,12 @@ export function CorkBoard({ c, all, story, done, focus }: {
     let handle = 0, before = performance.now(), spare = 0;
     const still = calm();
     const draw = (t: number) => {
+      if (!view.current) return; // A new case has just replaced this board.
       handle = requestAnimationFrame(draw);
       const dt = Math.min(0.2, (t - before) / 1000);
       before = t;
       const cam = camera.current;
-      const { clientWidth: w, clientHeight: h } = view.current!;
+      const { clientWidth: w, clientHeight: h } = view.current;
       const ease = still ? 1 : 1 - Math.exp(-dt * 3.8);
       cam.x += (cam.tx - cam.x) * ease;
       cam.y += (cam.ty - cam.y) * ease;
