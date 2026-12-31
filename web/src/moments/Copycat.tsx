@@ -61,7 +61,7 @@ export function Copycat({ c, all, onNext }: { c: Case; all: Detective; onNext: (
           <p><b>AI used to spot this: none</b><br />A saved check compared the facts.</p>
           <p><b>Still a mystery</b><br />Calls are not connecting. Who did it this time?</p>
           <button className="press" onClick={onNext}>Find the new culprit</button>
-          <small>{all.connected.mock ? "Nebius names suspects (a mock stands in for now)" : "Nebius names suspects"}. Tavily searches the web. You approve the fix.</small>
+          <small>{all.connected.mock ? "Nebius names suspects (a mock stands in for now)" : "Nebius names suspects"}.{all.connected.tavily && " Tavily searches the web."} You approve the fix.</small>
         </div>
         <svg className="string" viewBox="0 0 1440 900" aria-hidden>
           <path className="shade" pathLength="1" d="M275 252Q500 292 721 258Q960 278 1195 247" /><path pathLength="1" d="M275 241Q500 279 721 247Q960 266 1195 236" />
