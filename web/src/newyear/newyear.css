@@ -1,0 +1,16 @@
+.newyear { position: relative; width: 100%; height: 100svh; min-height: 30rem; overflow: hidden; background: #04060b; color: #f6f1e8; font-family: "Archivo Variable", sans-serif; }
+.newyear .stage3d { position: absolute; inset: 0; opacity: 0; transition: opacity 0.9s; } .newyear.live .stage3d, .newyear .stage3d:has(> img) { opacity: 1; }
+.newyear canvas { display: block; } .newyear .stage3d > img { width: 100%; height: 100%; object-fit: cover; transition: filter 1.2s; } .newyear.broken .stage3d > img { filter: brightness(0.12) saturate(0.4); }
+.newyear::after { content: ""; position: absolute; inset: auto 0 0; height: 42%; pointer-events: none; background: linear-gradient(transparent, #04060bd9 78%); }
+.newyear .mums { position: absolute; left: 0; top: 0; opacity: 0; } .newyear .stage3d:has(> img) .mums { display: none; }
+.newyear .mums b { position: absolute; left: 3.4rem; bottom: 3.2rem; font: 600 20px/1 "Archivo Variable"; white-space: nowrap; padding-bottom: 0.45rem; border-bottom: 1.5px solid; }
+.newyear .mums::before { content: ""; position: absolute; left: 1rem; bottom: 1rem; width: 3.25rem; border-top: 1.5px solid; rotate: -42.5deg; transform-origin: 0 100%; }
+.newyear .ask { position: absolute; z-index: 1; inset: auto 0 0; padding: clamp(1.4rem, 2.8vw, 2.8rem); display: flex; align-items: flex-end; justify-content: space-between; gap: 2rem; }
+.newyear .ask h1 { margin: 0; font: 500 clamp(30px, 3.5vw, 64px)/1.1 "Archivo Variable"; letter-spacing: -0.025em; text-transform: none; text-wrap: balance; color: inherit; mask: none; animation: ny-up 0.7s 0.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.newyear .ask p { margin: 12px 0 0; max-width: none; font: 450 clamp(15px, 1.15vw, 19px)/1.4 "Archivo Variable"; color: #f6f1e8cc; }
+@keyframes ny-up { from { opacity: 0; translate: 0 0.6em; } }
+.newyear .ask button { flex: none; text-transform: none; letter-spacing: 0; rotate: none; border: 0; border-radius: 99px; background: #f6f1e8; color: #0a0c10; font: 650 clamp(18px, 1.7vw, 28px)/1 "Archivo Variable"; padding: 1em 1.85em; cursor: pointer; transition: scale 0.35s cubic-bezier(0.2, 1.4, 0.4, 1), background 0.25s; }
+.newyear .ask button:hover:not(:disabled) { scale: 1.06; rotate: none; background: #ffb45a; color: #0a0c10; } .newyear button:active:not(:disabled) { scale: 0.97; } .newyear button:disabled { opacity: 0.5; cursor: default; }
+.newyear button:focus-visible { outline: 3px solid #ffb45a; outline-offset: 4px; }
+@media (max-width: 700px) { .newyear .ask { flex-direction: column; align-items: stretch; gap: 1.3rem; } }
+@media (prefers-reduced-motion: reduce) { .newyear .ask h1 { animation: none; } }

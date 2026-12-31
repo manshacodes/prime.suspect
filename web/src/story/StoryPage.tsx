@@ -2,7 +2,7 @@
    Every step runs on the real app. The menu appears only at the end. */
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { type Case, type Detective, type Judge, post, useAction, usePoll } from "../api";
+import { type Case, type Detective, type Judge, post, type Show, useAction, usePoll } from "../api";
 import wall from "../art/newsprint.webp";
 import { Board, useStory } from "../board/Board";
 import "../board/board.css";
@@ -10,8 +10,9 @@ import { factNow, plain as inWords, yes } from "../facts";
 import "../judge.css";
 import { ART } from "../looks";
 import { link, SAMPLE } from "../Masthead";
-import { CutOut, Marker, Stamp } from "../print";
-import { Cord, usePhone } from "./Phone";
+import { CutOut, Marker } from "../print";
+import { clockOf, NewYear, warmUp } from "../newyear/NewYear";
+import { usePhone } from "./Phone";
 import { plain } from "./plain";
 import "./story.css";
 
@@ -31,6 +32,9 @@ export function StoryPage() {
   const detective = usePoll<Detective>("/api/detective", 700);
   const judge = usePoll<Judge>("/api/judge");
   const phone = usePhone();
+  const show = usePoll<Show>("/api/show", 5000).data;
+  const clock = show ? clockOf(show.midnight_at, show.server_time) : undefined;
+  useEffect(() => { warmUp().catch(() => {}); }, []); // build the city while people read the first page
   const { run, error, busy } = useAction(judge.refresh);
   const [step, setStep] = useState<Step>("start");
   const [round, setRound] = useState<Round | null>(null);
@@ -70,7 +74,7 @@ export function StoryPage() {
   // The alarm turns the page by itself, once the stuck call has been seen.
   useEffect(() => {
     if (step !== "outage" || !c) return;
-    const timer = setTimeout(() => go("case"), 2600);
+    const timer = setTimeout(() => go("case"), 4200);
     return () => clearTimeout(timer);
   }, [step, c?.id]);
   useEffect(() => {
@@ -86,7 +90,7 @@ export function StoryPage() {
   const right = !!chosen && c?.verdict?.fix === chosen.fix;
 
   return (
-    <main className={`tale ${step}`}>
+    <main className={`tale ${step} ${["call", "outage"].includes(step) || (step === "solved" && !told) ? "tonight" : ""}`}>
       {step !== "case" && <img className="behind" src={wall} alt="" />}
       <header>
         {step !== "start" && <strong>Prime Suspect</strong>}
@@ -111,14 +115,10 @@ export function StoryPage() {
       )}
 
       {step === "call" && (
-        <Sheet>
-          <h1>{phone.connected ? "Mum picked up." : phone.dialled ? "Calling Mum..." : "It's almost midnight."}</h1>
-          <Cord state={phone.connected ? "connected" : phone.dialled ? "calling" : "idle"} />
-          <p>{phone.connected ? "Every call tonight goes through one small website. Now you get to break it." : "New Year's Eve. You promised you would call home."}</p>
-          {phone.connected ? <button className="press" onClick={() => go("break")}>Break it</button>
-            : <button className="press" disabled={phone.dialled} onClick={phone.call}>Call Mum</button>}
-          <small>This is a demo call. No real phone rings.</small>
-        </Sheet>
+        <NewYear state={phone.connected ? "connected" : phone.dialled ? "calling" : "ready"} clock={clock}
+          say={phone.connected ? <>Mum picked up.<br />Now break it.</> : undefined}
+          note={phone.connected ? "Every call tonight goes through one small website. You get to take it down." : undefined}
+          button={phone.connected ? "Break it" : undefined} onPress={phone.connected ? () => go("break") : phone.call} />
       )}
 
       {step === "break" && (
@@ -148,38 +148,29 @@ export function StoryPage() {
       )}
 
       {step === "outage" && (
-        <Sheet>
-          <h1>Calling Mum...</h1>
-          <Cord state={phone.stuck || c ? "stuck" : "calling"} />
-          <p aria-live="polite">{c ? "Nobody asked for help. Prime Suspect was already watching." : "Almost midnight, and nobody can get through."}</p>
-          {c ? <Stamp text="Alarm" /> : <small>Its test calls are failing too. The alarm goes off in a few seconds.</small>}
-        </Sheet>
+        <NewYear state={phone.stuck || c ? "broken" : "calling"} clock={clock}
+          say={c ? <>Nobody asked for help.<br />Prime Suspect was already watching.</> : undefined}
+          note={c ? "Its own test calls failed too. Opening the case..." : phone.stuck ? "The alarm goes off in a few seconds." : undefined} />
       )}
 
       {step === "case" && c && <CaseStep key={c.id} c={c} all={all} busy={busy} approve={() => run(() => post(`/api/detective/cases/${c.id}/approve`))} />}
 
-      {step === "solved" && (
+      {step === "solved" && !told && (
+        <NewYear state={phone.connected ? "connected" : "calling"} clock={clock}
+          say={phone.connected ? <>Mum picked up.<br />But did it really catch you?</> : undefined}
+          button={phone.connected ? "Open the envelope" : null} disabled={busy} onPress={() => run(() => post("/api/judge/reveal"))} />
+      )}
+      {step === "solved" && told && (
         <Sheet>
-          {told ? (
-            <>
-              <h1>{right ? "It was right." : "It was wrong."}</h1>
-              <p>Your crime: {chosen?.label ?? told.label}.<br />Its answer: {c?.verdict?.cause}.</p>
-              {told.fake_clue && <p>The fake clue didn't {right ? "fool it" : "help"}: <q>{told.fake_clue}</q></p>}
-              <button className="press" onClick={() => go("next")}>What next?</button>
-              <details>
-                <summary>How do I know the envelope wasn't swapped?</summary>
-                <p>Its code was made from your choice before the investigation. The SHA-256 of this text gives the same code.</p>
-                <code>{told.text}</code><code>{judge.data.seal}</code>
-              </details>
-            </>
-          ) : (
-            <>
-              <h1>{phone.connected ? "Mum picked up." : "Calling Mum..."}</h1>
-              <Cord state={phone.connected ? "connected" : "calling"} />
-              <p>The lines are back. But did it really catch you?</p>
-              <button className="press" disabled={busy} onClick={() => run(() => post("/api/judge/reveal"))}>Open the envelope</button>
-            </>
-          )}
+          <h1>{right ? "It was right." : "It was wrong."}</h1>
+          <p>Your crime: {chosen?.label ?? told.label}.<br />Its answer: {c?.verdict?.cause}.</p>
+          {told.fake_clue && <p>The fake clue didn't {right ? "fool it" : "help"}: <q>{told.fake_clue}</q></p>}
+          <button className="press" onClick={() => go("next")}>What next?</button>
+          <details>
+            <summary>How do I know the envelope wasn't swapped?</summary>
+            <p>Its code was made from your choice before the investigation. The SHA-256 of this text gives the same code.</p>
+            <code>{told.text}</code><code>{judge.data.seal}</code>
+          </details>
         </Sheet>
       )}
 

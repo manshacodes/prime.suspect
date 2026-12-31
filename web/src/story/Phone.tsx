@@ -1,5 +1,5 @@
 /* One demo call, seen three times in the story: it connects, it gets stuck, it connects again.
-   A new New Year scene can replace the drawing here. usePhone does the real work. */
+   newyear/NewYear.tsx draws it. */
 import { useEffect, useRef, useState } from "react";
 import { post, type Show, usePoll } from "../api";
 
@@ -40,19 +40,4 @@ export function usePhone() {
     offline: offline && !data, connected, dialled: !!dialled, stuck: slow && !connected,
     call: () => { newest.current = Date.now(); setId(null); setDialled(newest.current); },
   };
-}
-
-/** Two cities and the phone cord between them. */
-export function Cord({ state }: { state: "idle" | "calling" | "stuck" | "connected" }) {
-  const loops = Array.from({ length: 15 }, (_, i) => `c22 -34 44 -34 44 0s-28 34 -${i === 14 ? 14 : 16} 0`).join("");
-  return (
-    <div className={`cord ${state}`}>
-      <b>Delhi</b>
-      <svg viewBox="8 0 546 90" preserveAspectRatio="none" aria-hidden>
-        <path pathLength="1" d={`M10 48c30 0 40 0 60 0${loops}c20 0 40 0 60 0`} className="wire" />
-        <path pathLength="1" d={`M10 48c30 0 40 0 60 0${loops}c20 0 40 0 60 0`} className="spark" />
-      </svg>
-      <b>London</b>
-    </div>
-  );
 }

@@ -128,7 +128,7 @@ export function Globe({ mood, lines, look, midnight, party, alarm, onCity }: {
           if (!watch && l.state === "connected" && since < dt * 1.5 + 0.02 && age > 0.6) burst(at.x, at.y - 26, l.mine ? 250 : 120, colour, l.mine ? 170 : 60);
           if (l.mine) {
             const name = cityOf(k ? l.to : l.from).name;
-            pen.globalAlpha = 1; pen.globalCompositeOperation = "source-over"; pen.font = `600 ${phone ? 14 : 17}px "Outfit Variable", sans-serif`; pen.textAlign = "center";
+            pen.globalAlpha = 1; pen.globalCompositeOperation = "source-over"; pen.font = `600 ${phone ? 14 : 17}px "Archivo Variable", sans-serif`; pen.textAlign = "center";
             pen.shadowColor = "#000"; pen.shadowBlur = 8; pen.fillStyle = "#fff"; pen.fillText(name, at.x, at.y + 30); pen.shadowBlur = 0;
             if (!watch) pen.globalCompositeOperation = "lighter";
           }

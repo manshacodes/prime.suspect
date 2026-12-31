@@ -1,4 +1,6 @@
-import { SITE } from "./ShowPage";
+
+/** The name of the public New Year website. Change it here. */
+export const SITE = "Midnight Calls";
 
 /** In the sample version there is no server to ask for each page, so the address lives after a #. */
 export const SAMPLE = import.meta.env.MODE === "sample";
