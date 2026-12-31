@@ -5,6 +5,7 @@ import { Board, useStory } from "./board/Board";
 import "./board/board.css";
 import { factNow, plain, yes } from "./facts";
 import { headlineOf } from "./looks";
+import { link } from "./Masthead";
 import { Terminal } from "./board/Terminal";
 
 const STATE: Record<Case["state"], string> = {
@@ -42,7 +43,7 @@ export function CasePage() {
       ) : (
         <section className="stage">
           <div className="board empty"><img src={wall} alt="" /><div className="lamp" /></div>
-          <div className="desk"><div><h1>All quiet.</h1><p>The board is empty. A case opens by itself when wishes stop being saved.</p></div></div>
+          <div className="desk"><div><h1>All quiet.</h1><p>The board is empty. A case opens by itself when calls stop connecting.</p></div></div>
         </section>
       )}
       <div className="sheets">
@@ -61,7 +62,7 @@ export function CasePage() {
               <li key={c.id}>
                 <button aria-pressed={c.id === shown?.id} onClick={() => { setPicked(c.id === data.cases[0].id ? null : c.id); scrollTo(0, 0); }}>
                   <b>{String(c.id).padStart(2, "0")}</b> <span>{STATE[c.state]}</span>
-                  <small>{c.ai_calls.length} {c.ai_calls.some((a) => a.mock) ? "mock" : "AI"} calls</small>
+                  <small>AI asked {c.ai_calls.length}x{c.ai_calls.some((a) => a.mock) && " (mock)"}</small>
                 </button>
               </li>
             ))}
@@ -101,12 +102,12 @@ function CaseFile({ c, all, busy, act }: {
         <Board c={c} all={all} story={story} done={done} focus={look} jump={jump} />
         <div className="desk" aria-live="polite">
           <div>
-            <h1 key={told ? c.state : "open"}>{told ? headlineOf(c) : "Who stopped the wishes?"}</h1>
+            <h1 key={told ? c.state : "open"}>{told ? headlineOf(c) : "Who cut the lines?"}</h1>
             <p>
               {playing && now ? now.text : c.verdict ? <b>{c.verdict.cause}</b> : why?.text ?? `${STATE[c.state]}${WORKING.includes(c.state) ? "…" : ""}`}
             </p>
             <small>
-              <b>{c.ai_calls.length} {mock ? "mock calls, not real AI" : "AI calls"}</b>
+              <b>AI asked {c.ai_calls.length} {c.ai_calls.length === 1 ? "time" : "times"}{mock && " (mock answers)"}</b>
               {c.diagnosis_seconds !== null && `, ${c.diagnosis_seconds < 1 ? "less than a second" : `${c.diagnosis_seconds} seconds`} to work out`}
             </small>
           </div>
@@ -122,6 +123,7 @@ function CaseFile({ c, all, busy, act }: {
               </>
             )}
             {told && c.state === "not_sure" && !!c.missing.length && <ul>{c.missing.map((m, i) => <li key={i}>{m}</li>)}</ul>}
+            {told && c.state === "resolved" && <a className="go-back" href={link("/")}>See the calls light up</a>}
             <button className="quiet" onClick={playing ? finish : replay}>{playing ? "Skip to the end" : "Play it again"}</button>
           </div>
         </div>

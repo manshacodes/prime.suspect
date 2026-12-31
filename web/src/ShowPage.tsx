@@ -1,110 +1,111 @@
-import { type CSSProperties, type FormEvent, type PointerEvent, useEffect, useMemo, useState } from "react";
-import { post, type Show, useAction, usePoll } from "./api";
-import hall from "./art/clock-hall.webp";
-import pin from "./art/pin.webp";
-import { Lines } from "./Lines";
-import { Sky } from "./Sky";
-import "./wall.css";
+import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type Call, post, type Show, usePoll } from "./api";
+import { Countdown } from "./Countdown";
+import { CITIES, cityOf } from "./globe/cities";
+import { Globe, type Line } from "./globe/Globe";
+import "./show.css";
+
+/** The name of the public website. Change it here. */
+export const SITE = "Ring In";
+
+type Mine = { id: string | null; name: string; to: string; from_city: string; to_city: string; since: number };
 
 export function ShowPage() {
-  const { data, offline, refresh } = usePoll<Show>("/api/show", 1500);
+  const { data, offline, refresh } = usePoll<Show>("/api/show", 1000);
   const [now, setNow] = useState(Date.now());
   const [name, setName] = useState("");
-  const [message, setMessage] = useState("");
-  const [sent, setSent] = useState(false);
-  const { run, error, busy } = useAction(refresh);
+  const [to, setTo] = useState("Mum");
+  const [from, setFrom] = useState("delhi");
+  const [toCity, setToCity] = useState("london");
+  const [pick, setPick] = useState<"from" | "to">("to"); // which end a click on the globe fills in
+  const [mine, setMine] = useState<Mine | null>(null);
+  const [error, setError] = useState("");
+  const trying = useRef(false);
 
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 100);
+    const timer = setInterval(() => setNow(Date.now()), 200);
     return () => clearInterval(timer);
   }, []);
-
   // Follow the server's clock, in case this computer's clock is off.
   const skew = useMemo(() => (data ? Date.parse(data.server_time) - Date.now() : 0), [data?.server_time]);
 
-  if (!data) return <main>{offline ? "The show is not reachable." : "Loading the show…"}</main>;
+  const connected = !!mine?.id && !!data?.calls.some((c) => c.id === mine.id);
+  const waited = mine && !connected ? (now - mine.since) / 1000 : 0;
+
+  const dial = async (call: Mine) => {
+    if (trying.current) return;
+    trying.current = true;
+    try {
+      const { id } = await post<{ id: string }>("/api/show/calls", { name: call.name, to: call.to, from_city: call.from_city, to_city: call.to_city });
+      setMine((m) => (m && m.since === call.since ? { ...m, id } : m));
+      refresh();
+    } catch { /* The line is down. The page keeps calling, as a phone would. */ }
+    trying.current = false;
+  };
+  // A refused call was never stored, so it is sent again until it gets through.
+  useEffect(() => {
+    if (!mine || mine.id) return;
+    const timer = setInterval(() => dial(mine), 2500);
+    return () => clearInterval(timer);
+  }, [mine]);
+
+  if (!data) return <main className="show">{offline ? "The website is not reachable." : "Loading…"}</main>;
 
   const left = Math.max(0, Math.ceil((Date.parse(data.midnight_at) - now - skew) / 1000));
   const clock = `${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`;
 
-  const send = (event: FormEvent) => {
+  const call = (event: FormEvent) => {
     event.preventDefault();
-    setSent(false);
-    run(async () => {
-      await post("/api/show/wishes", { name, message });
-      setMessage("");
-      setSent(true);
-    });
+    if (from === toCity) return setError("Pick two different cities, so there is a line to light up.");
+    setError("");
+    const next: Mine = { id: null, name: name.trim(), to: to.trim(), from_city: from, to_city: toCity, since: Date.now() };
+    setMine(next);
+    dial(next);
   };
 
+  const lines: Line[] = data.calls.filter((c) => c.id !== mine?.id && c.from_city !== c.to_city).slice(0, 14).map((c: Call) => ({ id: c.id, from: c.from_city, to: c.to_city, state: "connected" }));
+  if (mine) lines.push({ id: `mine${mine.since}`, from: mine.from_city, to: mine.to_city, state: connected ? "connected" : "calling", mine: true });
+
+  const cities = (value: string, set: (id: string) => void, end: "from" | "to", label: string) => (
+    <select aria-label={label} value={value} onFocus={() => setPick(end)} onChange={(e) => set(e.target.value)}>
+      {[...CITIES].sort((a, b) => a.name.localeCompare(b.name)).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+    </select>
+  );
+
   return (
-    <main className="show">
-      <section className={`hall ${left ? (left <= 10 ? "last" : "") : "party"}`} onPointerMove={follow}>
-        {/* The picture and the clock hands share one drawing, so the hands stay on the clock at any size. */}
-        <svg viewBox="0 0 2400 1800" preserveAspectRatio="xMidYMin slice" aria-hidden>
-          <image href={hall} width="2400" height="1800" />
-          <defs>
-            <linearGradient id="dusk" x2="0" y2="1"><stop stopOpacity="0" /><stop offset="0.16" stopOpacity="0.74" /><stop offset="1" stopOpacity="0.8" /></linearGradient>
-            <radialGradient id="glow"><stop offset="0.3" stopColor="#fff3d0" stopOpacity="0.75" /><stop offset="1" stopColor="#fff3d0" stopOpacity="0" /></radialGradient>
-          </defs>
-          <rect y="1130" width="2400" height="670" fill="url(#dusk)" />
-          <circle key={left} className="pulse" cx="1200" cy="520" r="760" fill="url(#glow)" />
-          <path className="hand" d="M1200 555V310" style={{ rotate: `${-left / 120}deg` }} strokeWidth="34" />
-          <path className="hand" d="M1200 565V175" style={{ rotate: `${-left / 10}deg` }} strokeWidth="20" />
-          <path className="hand second" d="M1200 610V150" style={{ rotate: `${-left * 6}deg` }} strokeWidth="9" />
-          <circle cx="1200" cy="520" r="22" fill="#e30613" />
-        </svg>
-        <Sky party={left === 0} />
-        <h1 className="floor">
-          <span>{left ? "This year ends in" : "Happy new year"}</span>
-          <strong>
-            {(left ? clock : "2027").split("").map((d, i, all) => (
-              <i key={`${i}${d}`} className={i >= all.length - 2 ? "red" : ""}>{d}</i>
-            ))}
-          </strong>
-        </h1>
-      </section>
-      <section className="wall">
-        <div className="lamp" />
-        <div className="card">
-          <img className="pin" src={pin} alt="" />
-          <Lines as="h2" text={twoLines(data.banner)} />
-          <form onSubmit={send}>
-            <label>Your name <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} required /></label>
-            <label>Your wish <input value={message} onChange={(e) => setMessage(e.target.value)} maxLength={140} required /></label>
-            <button className="main" disabled={busy}>Send wish</button>
-          </form>
-          <p role="status">{error || (sent && "Sent. It will be pinned up once it is saved.")}</p>
-        </div>
-        <ul className="wishes">
-          {data.wishes.map((w) => (
-            <li key={w.id} style={{ "--tilt": `${tilt(w.id)}deg` } as CSSProperties}>
-              <img className="pin" src={pin} alt="" /><q>{w.message}</q> <b>{w.name}</b>
-            </li>
-          ))}
-          {!data.wishes.length && <li><img className="pin" src={pin} alt="" /><q>No wishes yet. Be the first.</q></li>}
-        </ul>
-      </section>
+    <main className={`show ${left ? "" : "party"}`}>
+      <Globe
+        mood="party" lines={lines} look={mine ? [mine.from_city, mine.to_city] : null} party={!left}
+        midnight={82.5 + left / 240} // the sun of India's clock: one degree every four minutes
+        onCity={(c) => { if (mine) return; (pick === "from" ? setFrom : setToCity)(c.id); setPick(pick === "from" ? "to" : "from"); }}
+      />
+      <h1>
+        <span>{left ? "Midnight reaches India in" : "Happy New Year"}</span>
+        <Countdown text={left ? clock : "2027"} />
+        <span className="unseen">{left ? clock : "2027"}</span>
+      </h1>
+
+      {mine ? (
+        <section className={`dial ${connected ? "through" : ""}`} aria-live="polite">
+          <h2>{connected ? `Happy New Year, ${mine.to}!` : `Calling ${mine.to}...`}</h2>
+          <p>
+            {connected ? `${cityOf(mine.from_city).name} and ${cityOf(mine.to_city).name} are connected.`
+              : waited > 7 ? "This is taking too long. Something is wrong on our side." : `${cityOf(mine.from_city).name} to ${cityOf(mine.to_city).name}`}
+          </p>
+          <button type="button" onClick={() => setMine(null)}>{connected ? "Call someone else" : "Hang up"}</button>
+        </section>
+      ) : (
+        <form className="dial" onSubmit={call}>
+          <p className="say">
+            I'm <input aria-label="Your name" placeholder="your name" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} required size={Math.max(9, name.length)} />
+            {" "}in {cities(from, setFrom, "from", "Your city")}, calling{" "}
+            <input aria-label="Who you are calling" value={to} onChange={(e) => setTo(e.target.value)} maxLength={40} required size={Math.max(4, to.length)} />
+            {" "}in {cities(toCity, setToCity, "to", "Their city")}
+          </p>
+          <button className="ring">Call home</button>
+          <small role="status">{error || "Or tap a city on the globe. This is a demo call, so no real phone rings."}</small>
+        </form>
+      )}
     </main>
   );
-}
-
-/** Splits the banner between two words, so that both lines are about as long. */
-function twoLines(text: string): string[] {
-  const words = text.split(" ");
-  const splits = words.map((_, i) => [words.slice(0, i).join(" "), words.slice(i).join(" ")]);
-  const longest = (lines: string[]) => Math.max(...lines.map((l) => l.length));
-  return splits.reduce((best, s) => (longest(s) < longest(best) ? s : best)).filter(Boolean);
-}
-
-/** The same small lean for the same wish every time. */
-function tilt(id: string): number {
-  return ([...String(id)].reduce((sum, ch) => (sum * 31 + ch.charCodeAt(0)) % 997, 7) * 37 % 90) / 10 - 4.5;
-}
-
-/** The hall leans a little towards the mouse, which gives the picture depth. */
-function follow(e: PointerEvent<HTMLElement>) {
-  const box = e.currentTarget.getBoundingClientRect();
-  e.currentTarget.style.setProperty("--mx", String((e.clientX - box.left) / box.width - 0.5));
-  e.currentTarget.style.setProperty("--my", String((e.clientY - box.top) / box.height - 0.5));
 }

@@ -12,22 +12,22 @@ const rnd = (a = 0, b = 1) => a + (b - a) * ((seed = (seed * 16807) % 2147483647
 const pick = (list) => list[Math.floor(rnd(0, list.length))];
 
 const text = [
-  "Crowds began to gather before dark. By ten the square was full, and every screen showed the same clock. Nobody could say when the first wish failed to arrive.",
-  "The organisers have asked for patience. The show goes on, they said, and the clock is correct. The question of the missing wishes was not answered.",
+  "Crowds began to gather before dark. By ten the square was full, and every screen showed the same clock. Nobody could say when the first call failed to connect.",
+  "The organisers have asked for patience. The show goes on, they said, and the clock is correct. The question of the missing calls was not answered.",
   "A woman near the front had written hers twice. It was a short one, she said, and she would send it again. The page thanked her both times.",
   "Engineers on the night shift were called at eleven. One of them had not yet taken off a coat. The coffee, a witness reports, was already cold.",
   "Similar trouble was seen last winter in another town. It was put down to the weather. Nobody has looked at the records since.",
-  "The fireworks are stacked behind the old station. They will be lit on time, with or without the wishes, the captain said.",
+  "The fireworks are stacked behind the old station. They will be lit on time, with or without the calls, the captain said.",
 ];
 const body = (n) => `<div class="cols">${Array.from({ length: n }, () => `<p>${pick(text)}</p>`).join("")}</div>`;
 const photo = (at) => `<div class="photo" style="background-image:url(${web}src/art/${pick(["hall", "hall", "clock", "database", "web", "memory"])}.webp);background-position:${at}"></div>`;
 const row = () => `<div class="row"><span>${pick(["City", "Metro late", "Courts", "Comment", "Weather", "Politics"])}</span><span>${pick(["Page", "Section"])} ${Math.ceil(rnd(1, 14))}</span></div>`;
 const kinds = [
-  () => ["sheet1", 720, 500, `${row()}<h1>${pick(["Midnight<br>nears", "Wishes<br>go missing", "Clock<br>strikes soon", "Lights stay<br>on"])}</h1><h4>${pick(["Screens lit before dark", "Nobody can say when it began", "Square full by ten"])}</h4>${body(2)}`],
+  () => ["sheet1", 720, 500, `${row()}<h1>${pick(["Midnight<br>nears", "Calls<br>go missing", "Clock<br>strikes soon", "Lights stay<br>on"])}</h1><h4>${pick(["Screens lit before dark", "Nobody can say when it began", "Square full by ten"])}</h4>${body(2)}`],
   () => ["sheet2", 800, 420, `${row()}${photo("50% 40%")}<h2>${pick(["City holds its breath", "The night shift is called", "Queues grow at the gate", "Crowd waits for word"])}</h2>${body(3)}`],
-  () => ["sheet4", 520, 480, `${row()}<div class="box"><h2>${pick(["Answers delayed", "Wishes delayed", "No comment"])}</h2><small>${pick(["Full report — page 10", "Our letters — page 6"])}</small></div>${body(1)}${body(1)}`],
-  () => ["sheet3", 480, 600, `${row()}<h2>${pick(["The cost of waiting", "Cold coffee, long night", "Who has the wishes?"])}</h2><h4>${pick(["Winter comes early to the square", "One engineer, one lamp"])}</h4>${photo("50% 60%")}${body(1)}`],
-  () => ["sheet4", 500, 480, `${row()}<div class="leader">Leader</div><h3>${pick(["The Long<br>Queue", "A Short<br>Wish", "The Last<br>Minute"])}</h3><h4>${pick(["Six minutes without an answer", "What we send, and who reads it"])}</h4>${body(1)}`],
+  () => ["sheet4", 520, 480, `${row()}<div class="box"><h2>${pick(["Answers delayed", "Calls delayed", "No comment"])}</h2><small>${pick(["Full report — page 10", "Our letters — page 6"])}</small></div>${body(1)}${body(1)}`],
+  () => ["sheet3", 480, 600, `${row()}<h2>${pick(["The cost of waiting", "Cold coffee, long night", "Who has the calls?"])}</h2><h4>${pick(["Winter comes early to the square", "One engineer, one lamp"])}</h4>${photo("50% 60%")}${body(1)}`],
+  () => ["sheet4", 500, 480, `${row()}<div class="leader">Leader</div><h3>${pick(["The Long<br>Queue", "A Short<br>Call", "The Last<br>Minute"])}</h3><h4>${pick(["Six minutes without an answer", "What we send, and who reads it"])}</h4>${body(1)}`],
 ];
 const clips = [];
 for (const [cols, rows, grow] of [[7, 5, 1], [6, 4, 1.05]]) {

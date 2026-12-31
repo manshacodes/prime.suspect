@@ -109,6 +109,7 @@
 .desk button { margin-right: 0.8rem; }
 .desk button.main { font: 1.3rem var(--head); letter-spacing: 0.02em; text-transform: uppercase; padding: 0.6rem 1.1rem; }
 .desk button.main:hover:not(:disabled) { background: #ebe6da; border-color: #ebe6da; color: #141012; }
+.go-back { display: inline-block; margin-right: 0.8rem; font: 1.3rem/1 var(--head); text-transform: uppercase; text-decoration: none; background: #ebe6da; color: #141012; padding: 0.75rem 1.1rem; transition: background 0.2s, color 0.2s; } .go-back:hover { background: var(--red); color: #fff; }
 .desk .quiet { border: 0; padding: 0.6rem 0; font-size: 1rem; text-decoration: underline; font-weight: 400; background: none; color: inherit; }
 .connections .alarm { color: #ff4550; }
 

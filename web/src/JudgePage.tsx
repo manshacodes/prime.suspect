@@ -7,10 +7,10 @@ import { link } from "./Masthead";
 import "./judge.css";
 
 const FAULTS = [
-  { id: "redis_full", label: "Fill up Redis memory", about: "Redis holds new wishes for a moment. Full, it takes no more.", picture: ART.memory },
+  { id: "redis_full", label: "Fill up Redis memory", about: "Redis holds each new call for a moment. Full, it takes no more.", picture: ART.memory },
   { id: "wrong_queue", label: "Send the worker to the wrong queue", about: "The worker is fine. It just waits where nothing arrives.", picture: ART.worker },
   { id: "db_connections", label: "Use up the database connections", about: "Sixty big screens grab every line to the database.", picture: ART.database },
-  { id: "stuck_wish", label: "Jam the queue with a broken wish", about: "One wish nobody can read holds up everyone behind it.", picture: ART.letter },
+  { id: "stuck_call", label: "Jam the queue with a broken call", about: "One call nobody can read holds up everyone behind it.", picture: ART.letter },
   { id: "surprise", label: "Surprise everyone, even me", about: "One of the four, picked at random. You won't know either.", picture: ART.unknown },
 ];
 const FAKES = [["none", "No fake clue"], ["clock", "Blame the clock"], ["database", "Blame the database"], ["worker", "Say the worker crashed"]];
@@ -33,7 +33,7 @@ export function JudgePage() {
       <section className="brief paper-1">
         <Row left="For the judge only" right="Look away, engineer" />
         <h1>Break this website.</h1>
-        <p>Every choice causes the same trouble: new wishes stop being saved. Only this page knows which one you picked.</p>
+        <p>Every choice causes the same trouble: new calls stop connecting. Only this page knows which one you picked.</p>
 
         <fieldset disabled={locked}>
           <legend><b>1</b> Set a trap, if you like</legend>
@@ -48,7 +48,7 @@ export function JudgePage() {
           </label>
         </fieldset>
         <p className="step"><b>2</b> {secret ? "Done. Your choice is sealed." : "Pick what to break"}</p>
-        <p className="step"><b>3</b> {secret ? <a href={link("/case")}>Watch the case being solved</a> : "Watch the case being solved"}</p>
+        <p className="step"><b>3</b> {secret ? <a href={link("/room")}>Watch the control room</a> : "Watch the control room"}</p>
         {error && <p role="alert" className="alert">{error}</p>}
         <div className="row">
           <button disabled={busy} onClick={() => run(() => post("/api/judge/reset"))}>Reset the show to 10 minutes before midnight</button>
