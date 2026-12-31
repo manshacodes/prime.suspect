@@ -116,6 +116,18 @@ export function PaperFace({ p, c, all, done }: { p: Paper; c: Case; all: Detecti
         </>
       );
 
+    case "order": {
+      const fix = all.fixes[c.verdict?.fix ?? ""];
+      return (
+        <>
+          <Row left="Repair order" right={`Case ${c.id}`} />
+          <h3>{fix?.label}</h3>
+          <p>{fix?.does}</p>
+          <Stamp text="Approved" />
+        </>
+      );
+    }
+
     case "sticky":
       return (
         <>

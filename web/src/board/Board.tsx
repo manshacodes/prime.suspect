@@ -7,11 +7,11 @@ import { type Beat, type Paper, type Story, tell, WORLD } from "./story";
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Plays the case on the board, one beat at a time, and keeps up with it while it runs. */
-export function useStory(c: Case, all: Detective, edit: (story: Story, c: Case) => Story = (story) => story) {
-  const story = useMemo(() => edit(tell(c, all), c), [c, all]);
-  // A case from more than a minute ago is shown finished. A new one is played from the start.
+export function useStory(c: Case, all: Detective, edit: (story: Story, c: Case, all: Detective) => Story = (story) => story, fresh = false) {
+  const story = useMemo(() => edit(tell(c, all), c, all), [c, all]);
+  // A case from more than a minute ago is shown finished, unless the story asks for it fresh. A new one is played from the start.
   const [done, setDone] = useState<Set<string>>(() =>
-    new Set(calm() || c.state === "resolved" || c.state === "closed" || Date.now() - Date.parse(c.opened_at) > 60_000 ? story.beats.map((b) => b.id) : []));
+    new Set(calm() || c.state === "resolved" || c.state === "closed" || (!fresh && Date.now() - Date.parse(c.opened_at) > 60_000) ? story.beats.map((b) => b.id) : []));
   const [lead, setLead] = useState<Beat>();
   const next = story.beats.find((b) => !done.has(b.id));
   const now = [...story.beats].reverse().find((b) => done.has(b.id));
@@ -38,9 +38,10 @@ type Spot = { x: number; y: number };
 /** Room for the menu, which hangs over the top of the wall. */
 const menu = () => (innerWidth < 701 ? 8 : 4.2) * parseFloat(getComputedStyle(document.documentElement).fontSize);
 
-export function Board({ c, all, story, done, focus, jump }: {
+export function Board({ c, all, story, done, focus, jump, near = 1.12 }: {
   c: Case; all: Detective; story: Story; done: Set<string>; focus?: { id: string; focus: string[] };
   jump: { to: string[] } | null; // where the strip below sends the camera
+  near?: number; // how close the camera may lean in while the case plays
 }) {
   const view = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
@@ -79,8 +80,8 @@ export function Board({ c, all, story, done, focus, jump }: {
         const left = Math.min(...spots.map((s) => s.x - s.w / 2)), right = Math.max(...spots.map((s) => s.x + s.w / 2));
         const top = Math.min(...spots.map((s) => s.y)), bottom = Math.max(...spots.map((s) => s.y + s.h));
         cam.tz = Math.max(wide, Math.min(cover * 1.6, (w * 0.7) / (right - left), (h * 0.84) / (bottom - top)));
-        // While the story plays, the whole wall stays in view and the camera only leans in. A click goes close.
-        if (!aim && w >= 700) cam.tz = Math.min(cam.tz, wide * 1.12);
+        // While the case plays, the camera only leans in this far. A click goes closer.
+        if (!aim && w >= 700) cam.tz = Math.min(cam.tz, wide * near);
         cam.tx = (left + right) / 2;
         cam.ty = (top + bottom) / 2;
       } else {
@@ -242,6 +243,7 @@ function nameOf(p: Paper): string {
     case "photo": return p.suspect ? `Suspect: ${p.name}` : `Answer: ${p.name}`;
     case "news": return "Web search by Tavily";
     case "sticky": return "The sceptic";
+    case "order": return "The repair order";
     default: return p.result.about;
   }
 }

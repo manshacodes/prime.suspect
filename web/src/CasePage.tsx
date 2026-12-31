@@ -205,7 +205,7 @@ function CaseFile({ c, all, busy, act }: {
 }
 
 /** Why the engineer can trust the answer. Every line is counted from the case, nothing is estimated. */
-function Sureness({ c, all, done, told, show }: { c: Case; all: Detective; done: Set<string>; told: boolean; show: (...papers: string[]) => void }) {
+export function Sureness({ c, all, done, told, show }: { c: Case; all: Detective; done: Set<string>; told: boolean; show: (...papers: string[]) => void }) {
   const cleared = c.suspects.filter((s) => s.status === "cleared");
   const lies = told ? c.clues?.filter((x) => x.stamp === "does not match").length ?? 0 : 0;
   const checks = Object.values(c.results).filter((r) => r.ok && (told || done.has(r.check))).length;

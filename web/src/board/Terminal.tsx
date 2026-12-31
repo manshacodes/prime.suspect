@@ -26,6 +26,8 @@ export function Terminal({ c, story, done, playing }: { c: Case; story: Story; d
     if (id === "sticky") return [{ command: "ask sceptic", output: c.sceptic?.holds ? "theory holds" : "objects", bad: !c.sceptic?.holds }];
     if (id === "verdict") return [{ command: "verdict", output: c.verdict!.proof.join(" ") }];
     if (id === "unsure") return [{ command: "verdict", output: "not enough proof", bad: true }];
+    if (id === "order") return [{ command: "approve fix", output: c.verdict?.fix ?? "" }];
+    if (id === "testing") return [{ command: "place test_call", output: "ringing" }];
     if (id === "solved") return [{ command: "send test_call", output: "CONNECTED" }];
     return [];
   });

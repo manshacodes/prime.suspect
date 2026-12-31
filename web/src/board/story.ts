@@ -12,7 +12,8 @@ type Look =
   | { kind: "memo"; result: CheckResult }
   | { kind: "fact"; result: CheckResult }
   | { kind: "news" }
-  | { kind: "sticky"; text: string };
+  | { kind: "sticky"; text: string }
+  | { kind: "order" };
 
 /** x is the middle of the clipping and y its top edge. */
 export type Paper = { id: string; x: number; y: number; w: number; h: number; tilt: number } & Look;

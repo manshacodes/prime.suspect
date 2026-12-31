@@ -6,15 +6,17 @@ import { type Case, type Detective, type Judge, post, type Show, useAction, useP
 import wall from "../art/newsprint.webp";
 import { Board, useStory } from "../board/Board";
 import "../board/board.css";
-import { factNow, plain as inWords, yes } from "../facts";
+import { Terminal } from "../board/Terminal";
+import { Sureness } from "../CasePage";
 import "../judge.css";
 import { ART } from "../looks";
 import { link, SAMPLE } from "../Masthead";
 import { CutOut, Marker } from "../print";
 import { clockOf, NewYear, warmUp } from "../newyear/NewYear";
+import { RoomPage } from "../RoomPage";
 import { usePhone } from "./Phone";
-import { plain } from "./plain";
 import "./story.css";
+import { walk } from "./walk";
 
 const FAULTS = [
   { id: "redis_full", label: "Fill its memory", about: "There is no room to hold a new call.", picture: ART.memory, fix: "clear_firework_cache" },
@@ -23,7 +25,7 @@ const FAULTS = [
   { id: "stuck_call", label: "Jam the line", about: "One broken call blocks everyone behind it.", picture: ART.letter, fix: "set_broken_call_aside" },
   { id: "surprise", label: "Surprise me", about: "One of these four. Even you won't know which.", picture: ART.unknown, fix: "" },
 ];
-type Step = "start" | "call" | "break" | "outage" | "case" | "solved" | "next";
+type Step = "start" | "call" | "break" | "outage" | "room" | "case" | "solved" | "next";
 type Round = { fault: string; before: number; framed: boolean };
 const FINISHED = ["resolved", "closed"];
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -74,16 +76,13 @@ export function StoryPage() {
   // The alarm turns the page by itself, once the stuck call has been seen.
   useEffect(() => {
     if (step !== "outage" || !c) return;
-    const timer = setTimeout(() => go("case"), 4200);
+    const timer = setTimeout(() => go("room"), 4200);
     return () => clearTimeout(timer);
   }, [step, c?.id]);
-  useEffect(() => {
-    if (step !== "case" || c?.state !== "resolved") return;
-    const timer = setTimeout(() => go("solved"), 2200);
-    return () => clearTimeout(timer);
-  }, [step, c?.state]);
 
   if (!all || !judge.data) return <main className="tale"><p className="hold">{detective.offline || judge.offline ? "The app is not reachable. Is it still starting?" : ""}</p></main>;
+
+  if (step === "room") return <div className="tale-room"><RoomPage onOpen={() => go("case")} /></div>;
 
   const told = judge.data.revealed;
   const chosen = FAULTS.find((f) => f.id === told?.fault);
@@ -150,10 +149,10 @@ export function StoryPage() {
       {step === "outage" && (
         <NewYear state={phone.stuck || c ? "broken" : "calling"} clock={clock}
           say={c ? <>Nobody asked for help.<br />Prime Suspect was already watching.</> : undefined}
-          note={c ? "Its own test calls failed too. Opening the case..." : phone.stuck ? "The alarm goes off in a few seconds." : undefined} />
+          note={c ? "Its own test calls failed too. This is what the engineer on call sees..." : phone.stuck ? "The alarm goes off in a few seconds." : undefined} />
       )}
 
-      {step === "case" && c && <CaseStep key={c.id} c={c} all={all} busy={busy} approve={() => run(() => post(`/api/detective/cases/${c.id}/approve`))} />}
+      {step === "case" && c && <CaseStep key={c.id} c={c} all={all} busy={busy} approve={() => run(() => post(`/api/detective/cases/${c.id}/approve`))} onFixed={() => go("solved")} />}
 
       {step === "solved" && !told && (
         <NewYear state={phone.connected ? "connected" : "calling"} clock={clock}
@@ -210,57 +209,63 @@ function Sheet({ children }: { children: ReactNode }) {
   return <section className="sheet-one">{children}</section>;
 }
 
-/** The wall plays the case, then one sentence says who did it and one button fixes it. */
-function CaseStep({ c, all, busy, approve }: { c: Case; all: Detective; busy: boolean; approve: () => void }) {
-  const { story, done, now, look, playing, finish } = useStory(c, all, plain);
-  const [open, setOpen] = useState(false);
-  const drawer = useRef<HTMLElement>(null);
-  useEffect(() => { if (open) drawer.current?.focus(); }, [open]);
+const FIXING = ["fixing", "verifying", "resolved"];
+
+/** The whole wall plays the case, clipping by clipping, with the machine's own list under it. One button fixes it. */
+function CaseStep({ c, all, busy, approve, onFixed }: { c: Case; all: Detective; busy: boolean; approve: () => void; onFixed: () => void }) {
+  const { story, done, now, look, playing, finish } = useStory(c, all, walk, true);
+  const [jump, setJump] = useState<{ to: string[] } | null>(null);
   const mock = c.ai_calls.some((a) => a.mock);
-  const working = ["fixing", "verifying", "resolved"].includes(c.state);
+  const working = FIXING.includes(c.state);
   const told = working || (!playing && c.state !== "investigating") || (done.has("verdict") && !!c.verdict);
   const lost = c.state === "not_sure" || c.state === "needs_person";
-  const proof = c.verdict?.proof[0];
+  const fixed = done.has("solved");
   // A phone is too narrow for the whole wall, so it ends on the culprit.
   const prime = c.suspects.find((s) => s.status === "prime");
-  const focus = told && prime && matchMedia("(max-width: 700px)").matches ? { id: "culprit", focus: [`s:${prime.name}`] } : look;
+  const focus = told && !working && prime && matchMedia("(max-width: 700px)").matches ? { id: "culprit", focus: [`s:${prime.name}`] } : look;
+
+  const leave = useRef(onFixed);
+  leave.current = onFixed;
+  useEffect(() => {
+    if (!fixed) return;
+    const timer = setTimeout(() => leave.current(), 3000);
+    return () => clearTimeout(timer);
+  }, [fixed]);
 
   return (
-    <section className="solve">
-      <Board c={c} all={all} story={story} done={done} focus={focus} jump={null} />
-      <div className="line" aria-live="polite">
-        {!told ? (
-          <><h1>Who did it?</h1><p>{now?.text ?? "Looking for clues..."}</p><button className="quiet" onClick={finish}>Skip ahead</button></>
-        ) : lost || !c.verdict ? (
-          <><h1>Not sure yet.</h1><p>There isn't enough proof, so it won't guess.</p><a className="press" href={link("/case")}>See what is missing</a></>
-        ) : (
-          <>
-            <h1>{c.state === "resolved" ? "Fixed." : c.state === "verifying" ? "Did it work?" : c.state === "fixing" ? "Fixing it..." : c.route === "saved" ? "We know this one." : "Got them."}</h1>
-            <p><b>{c.verdict.cause}.</b>{proof && !working && <> Proof: "{inWords(all, proof)}" came back {yes(factNow(c, proof))}.</>}</p>
-            {!working && <button className="press" disabled={busy} onClick={approve}>Approve the fix</button>}
-          </>
-        )}
-        <small>
-          {c.route === "saved" ? "AI asked 0 times. A saved check solved it." : mock ? <><mark>Mock AI</mark> Real checks, hand-written AI answers.</> : `AI asked ${c.ai_calls.length} times.`}
-          {told && c.state === "awaiting_approval" && " Nothing is touched until you approve."}
-          {told && <button className="quiet" onClick={() => setOpen(true)}>Show me the proof</button>}
-        </small>
+    <section className={`solve ${told ? "told" : "playing"}`}>
+      <Board c={c} all={all} story={story} done={done} focus={focus} jump={jump} near={1.7} />
+      {done.has("testing") && working && <TestCall through={fixed} />}
+      <div className="desk" aria-live="polite">
+        <div>
+          <h1>{!told ? "Who did it?" : lost || !c.verdict ? "Not sure yet." : fixed ? "Fixed." : done.has("testing") ? "Did it work?" : working ? "Fixing it..." : c.route === "saved" ? "We know this one." : "Got them."}</h1>
+          <p>{!told || working ? now?.text ?? "Looking for clues..." : lost || !c.verdict ? "There isn't enough proof, so it won't guess." : <b>{c.verdict.cause}.</b>}</p>
+          <small>{c.route === "saved" ? "AI asked 0 times. A saved check solved it." : mock ? <><mark>Mock AI</mark> Real checks, hand-written AI answers.</> : `AI asked ${c.ai_calls.length} times.`}</small>
+        </div>
+        <Sureness c={c} all={all} done={done} told={told && !!c.verdict} show={(...to) => setJump({ to })} />
+        <Terminal c={c} story={story} done={done} playing={playing} />
+        <div>
+          {!told ? <button className="quiet" onClick={finish}>Skip ahead</button>
+            : lost || !c.verdict ? <a className="press" href={link("/case")}>See what is missing</a>
+            : <>
+                <h2>What the fix does</h2>
+                <p><b>{all.fixes[c.verdict.fix]?.label}.</b> {all.fixes[c.verdict.fix]?.does}</p>
+                {!working && <button className="press" disabled={busy} onClick={approve}>Approve the fix</button>}
+                {c.state === "awaiting_approval" && <small>Nothing is touched until you approve.</small>}
+              </>}
+        </div>
       </div>
-
-      {open && (
-        <aside ref={drawer} tabIndex={-1} aria-label="The proof" onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
-          <button className="quiet" onClick={() => setOpen(false)}>Close</button>
-          <h2>What it checked</h2>
-          <ul>
-            {Object.values(c.results).flatMap((r) => Object.keys(r.facts).map((f) => `${r.check}.${f}`)).map((f) => (
-              <li key={f} className={c.verdict?.proof.includes(f) ? "key" : ""}><span>{inWords(all, f)}</span> <b>{yes(factNow(c, f))}</b></li>
-            ))}
-          </ul>
-          {c.verdict && <><h2>What the fix does</h2><p>{all.fixes[c.verdict.fix]?.label}. {all.fixes[c.verdict.fix]?.does}</p></>}
-          {!!c.search?.results.length && <><h2>What Tavily found</h2><ul>{c.search.results.map((r) => <li key={r.url}><a href={r.url} target="_blank" rel="noreferrer">{r.title}</a></li>)}</ul></>}
-          <p><a href={link("/case")}>Open the full case file</a></p>
-        </aside>
-      )}
     </section>
+  );
+}
+
+/** The test call that decides whether the fix worked. It rings until the real one connects. */
+function TestCall({ through }: { through: boolean }) {
+  return (
+    <div className={`test-call ${through ? "through" : ""}`}>
+      <span>New test call</span>
+      <svg viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden><path className="ringing" d="M0 20H1000" /><path className="joined" pathLength="1" d="M0 20H1000" /></svg>
+      <b>{through ? "Connected" : "Ringing"}</b>
+    </div>
   );
 }
