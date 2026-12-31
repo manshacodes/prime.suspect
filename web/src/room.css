@@ -37,8 +37,8 @@
   .down .part.bad { animation: pulse 1.1s ease-in-out infinite; } @keyframes pulse { 50% { opacity: 0.55; } }
 }
 @media (max-width: 1000px) {
-  .room { height: auto; padding: 0 var(--edge) 2rem; overflow: clip; } .room > .globe { top: 9rem; height: 130vw; max-height: 44rem; }
+  .room { height: auto; padding: 0 var(--edge) 2rem; overflow: clip; } .room > .globe { top: 17rem; height: 130vw; max-height: 44rem; }
   .room > header, .parts, .log { position: relative; inset: auto; width: auto; } .room > header { padding-top: 11.5rem !important; } .room h1 { font-size: 3.6rem; }
-  .parts { margin-top: min(100vw, 32rem); } .log { margin-top: 2rem; }
-  .extra { top: 25rem; width: min(40rem, 88vw); margin: 0; translate: -50% 0; padding: 2.4rem 2.2rem !important; } .extra strong { font-size: 3rem; } .lead { width: auto; font-size: 1.05rem; } .go { position: static; display: inline-block; margin-top: 1rem; } .extra .cutout { width: 5rem; right: -0.6rem; top: -3.4rem; }
+  .parts { margin-top: min(118vw, 40rem); } .log { margin-top: 2rem; }
+  .extra { top: 27rem; width: min(40rem, 88vw); margin: 0; translate: -50% 0; padding: 2.4rem 2.2rem !important; } .extra strong { font-size: 3rem; } .lead { width: auto; font-size: 1.05rem; } .go { position: static; display: inline-block; margin-top: 1rem; } .extra .cutout { width: 5rem; right: -0.6rem; top: -3.4rem; }
 }
