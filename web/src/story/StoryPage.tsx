@@ -189,11 +189,15 @@ export function StoryPage() {
               <strong>Break something else</strong><span>Same trouble. Different culprit.</span>
             </button>
           </div>
-          <form className="yours" action="/website" onSubmit={(e) => SAMPLE && e.preventDefault()}>
+          <form className="yours" action="/website" onSubmit={(e) => {
+            if (!SAMPLE) return; // the browser opens /website?address=... by itself
+            e.preventDefault();
+            location.hash = `website?address=${new FormData(e.currentTarget).get("address")}`;
+          }}>
             <label htmlFor="yours">Now try a real website.</label>
-            <input id="yours" name="address" placeholder="yourwebsite.com" required disabled={SAMPLE} autoComplete="off" autoCapitalize="none" spellCheck={false} />
-            <button className="press" disabled={SAMPLE}>Investigate</button>
-            <small>{SAMPLE ? "This part needs the real app, so it is off in this preview." : "It looks from the outside, so it can only say what the outside shows."}</small>
+            <input id="yours" name="address" placeholder="yourwebsite.com" defaultValue={SAMPLE ? "expired.example" : ""} required autoComplete="off" autoCapitalize="none" spellCheck={false} />
+            <button className="press">Investigate</button>
+            <small>{SAMPLE ? "This preview only knows practice websites. The real app checks real ones." : "It looks from the outside, so it can only say what the outside shows."}</small>
           </form>
           {sealed && <p className="hold">Sealed. Breaking it the same way.</p>}
           <nav className="more" aria-label="All pages">
