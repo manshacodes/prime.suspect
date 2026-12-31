@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-from inspector import checks, web_search
+from inspector import checks, findings, web_search
 from inspector.guard import Address, Refused, read_address
 from inspector.verdict import judge
 from inspector.world import World
@@ -40,7 +40,7 @@ class Investigation:
 
     async def step(self, name: str, work):
         """Run one check and note how it went. A check that breaks is reported as missing, never guessed."""
-        note = {"id": name, "about": STEPS[name], "at": now(), "state": "running", "seconds": None}
+        note = {"id": name, "about": STEPS[name], "at": now(), "state": "running", "seconds": None, "lines": [], "mark": None}
         self.case["steps"].append(note)
         start = time.monotonic()
         try:
@@ -52,7 +52,15 @@ class Investigation:
         note["state"] = "missing" if result is None else "done"
         if result is not None:
             self.readings[name] = result
+            lines, note["mark"] = findings.SAY[name](result)
+            note["lines"] += lines
+            if name == "page" and result["seconds"] is not None:
+                note["speed"] = {"seconds": result["seconds"], "mark": findings.speed(result["seconds"])}
         return result
+
+    def tell_visit(self, number: int, visit) -> None:
+        """Shows each visit at once, instead of all three at the end."""
+        self.case["steps"][-1]["lines"].append(findings.one_visit(number, visit))
 
     async def look(self) -> None:
         world, target = self.world, self.target
@@ -79,7 +87,7 @@ class Investigation:
             start = target if doors["secure_open"] else Address("http", target.host, target.path)
             trusted = not cert or cert.get("trusted", False)
             if not cert or cert["handshake"]:
-                await self.step("page", checks.page(world, start, trusted))
+                await self.step("page", checks.page(world, start, trusted, self.tell_visit))
         if doors["secure_open"] and doors["plain_open"] and cert and cert.get("trusted"):
             await self.step("plain_door", checks.plain_door(world, target))
         if not (doors["secure_open"] or doors["plain_open"]) or (cert and cert.get("code") == 62):

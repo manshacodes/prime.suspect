@@ -30,7 +30,7 @@ start from nothing every time is slow and costs money.
 
 The connected website above is one door. The other is **Any website**: paste a public address, and
 Prime Suspect checks it from outside. It looks at the domain record, DNS, the server, the certificate,
-the page and the speed, then says who is guilty, who can fix it and what to do. It says "proved",
+the page and the speed, one at a time on screen, then says who is guilty, who can fix it and what to do. It says "proved",
 "likely" or "not sure yet". Fixed rules decide this, not AI. Tavily adds pages about a known outage
 and the official way to fix the fault, and takes a second look when we cannot connect.
 

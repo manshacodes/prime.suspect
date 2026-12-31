@@ -92,11 +92,12 @@ async def certificate(world: World, target: Address, ip: str) -> dict:
     return await read_certificate(world, ip, target.host)
 
 
-async def page(world: World, target: Address, trusted: bool) -> dict:
+async def page(world: World, target: Address, trusted: bool, tell=lambda number, visit: None) -> dict:
     """Open the page a few times, one after the other."""
     opens = []
     for _ in range(OPENS):
         opens.append(await visit(world, target, check_certificate=trusted))
+        tell(len(opens), opens[-1])
         if opens[-1].problem in ("loop", "refused", "certificate", "no_name"):
             break  # it will say the same again
     last = opens[-1]

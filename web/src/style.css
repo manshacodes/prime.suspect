@@ -13,7 +13,7 @@
   font: 1rem/1.5 var(--typed);
 }
 /* The detective screens are laid out as one picture of 90 by 56 rem, which grows and shrinks with the window. */
-@media (min-width: 701px) { html:has(.case, .judge, .show, .room, .website, .report-page) { font-size: clamp(11.5px, min(1.111vw, 1.778svh), 24px); } }
+@media (min-width: 701px) { html:has(.case, .judge, .show, .room, .website, .checking, .report-page) { font-size: clamp(11.5px, min(1.111vw, 1.778svh), 24px); } }
 @media (min-width: 701px) and (max-width: 1000px) { html:has(.case) { font-size: 13px; } }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); }
@@ -50,7 +50,7 @@ nav :focus-visible { outline-color: var(--paper); }
 
 /* Top bar */
 nav { display: flex; align-items: center; gap: 0.3rem 0.9rem; padding: 0.5rem var(--edge); background: #0e0d0c; color: var(--paper); }
-nav:has(~ .case), nav:has(~ .judge), nav:has(~ .room), nav:has(~ .website), nav:has(~ .report-page) { position: absolute; inset: 0 0 auto; z-index: 10; background: none; pointer-events: none; }
+nav:has(~ .case), nav:has(~ .judge), nav:has(~ .room), nav:has(~ .website), nav:has(~ .checking), nav:has(~ .report-page) { position: absolute; inset: 0 0 auto; z-index: 10; background: none; pointer-events: none; }
 nav a { text-decoration: none; color: #1f1a1c; pointer-events: auto; }
 .title { display: block; margin: -1.1rem auto -0.4rem -0.8rem; padding: 1.5rem 2rem 0.85rem 1.5rem; background: url(./art/sheet5.webp) center / 100% 100%; filter: drop-shadow(3px 6px 6px #0007); rotate: -0.8deg; transform-origin: 0 0; transition: rotate 0.35s cubic-bezier(0.3, 2.2, 0.5, 1); }
 .title strong { display: block; font: 1.75rem/1 Anton, sans-serif; text-transform: uppercase; }
