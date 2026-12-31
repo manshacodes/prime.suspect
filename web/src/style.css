@@ -98,3 +98,7 @@ code { display: block; margin-bottom: 1rem; }
   .scrap { font-size: 1.05rem; padding: 0.75rem 0.95rem 0.65rem; }
 }
 
+
+/* The dots that follow the pointer (InkTrail) */
+.ink-trail { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 50; pointer-events: none; mix-blend-mode: multiply; } .ink-trail.pale { mix-blend-mode: normal; }
+@media print { .ink-trail { display: none; } }
