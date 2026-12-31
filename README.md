@@ -132,3 +132,6 @@ are the live judge challenge and showing exactly which fact exposes a copycat or
 Typewriter font: [Gabriele Black Ribbon FG](http://fontgrube.de) by Andreas Höfeld and Dave Rakowski, Fontgrube
 (licence in `web/src/fonts/gabriele-licence.txt`). The other fonts come from Fontsource. Pictures are our own; to swap one
 for a photo, see the top of `scripts/art.py`.
+
+The globe is drawn from [GeoNames](https://www.geonames.org) city data (CC BY 4.0) and
+[Natural Earth](https://www.naturalearthdata.com) coastlines (public domain); see `scripts/night.py`.
