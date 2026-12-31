@@ -9,24 +9,24 @@ from dataclasses import dataclass
 from psycopg.types.json import Jsonb
 
 from common.clients import rows
-from show.common import PUBLISH_QUEUE, SET_ASIDE, read_wish
+from show.common import PUBLISH_QUEUE, SET_ASIDE, read_call
 
 FIXES = {
     "restore_worker_queue": {
         "label": "Point the worker back at its previous queue",
-        "does": "Rolls back only the worker's queue name. Waiting wishes are then saved.",
+        "does": "Rolls back only the worker's queue name. Waiting calls then connect.",
     },
     "free_database_connections": {
         "label": "Undo the last change to the big screens",
-        "does": "Rolls back only the number of screens, which closes the extra connections. Waiting wishes are then saved.",
+        "does": "Rolls back only the number of screens, which closes the extra connections. Waiting calls then connect.",
     },
-    "set_broken_wish_aside": {
-        "label": "Move the broken wish out of the way",
-        "does": "Puts unreadable wishes from the front of the queue on a separate list for a person to read. Nothing is deleted.",
+    "set_broken_call_aside": {
+        "label": "Move the broken call out of the way",
+        "does": "Puts unreadable calls from the front of the queue on a separate list for a person to read. Nothing is deleted.",
     },
     "clear_firework_cache": {
         "label": "Clear cached firework frames and undo their last change",
-        "does": "Deletes temporary picture frames from Redis and rolls back the frame settings. No wishes are deleted.",
+        "does": "Deletes temporary picture frames from Redis and rolls back the frame settings. No calls are deleted.",
     },
 }
 
@@ -54,7 +54,7 @@ class Operator:
             if oldest is None:
                 return
             try:
-                read_wish(oldest)
+                read_call(oldest)
                 return  # the front of the queue is fine, so there is nothing to move
             except ValueError:
                 await self.redis.lmove(PUBLISH_QUEUE, SET_ASIDE, "RIGHT", "LEFT")
@@ -64,7 +64,7 @@ class Operator:
             await self._roll_back("worker_queue")
         elif fix == "free_database_connections":
             await self._roll_back("wall_screens")
-        elif fix == "set_broken_wish_aside":
+        elif fix == "set_broken_call_aside":
             await self._set_aside_broken()
         elif fix == "clear_firework_cache":
             await self._roll_back("fx_frames", "fx_ttl_seconds")

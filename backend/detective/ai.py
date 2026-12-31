@@ -73,10 +73,11 @@ SCEPTIC_SCHEMA = _object(
     check_to_settle_it={"type": "string", "enum": [*CHECKS, "none"]},
 )
 
-SETTING = f"""A small New Year show lets viewers send wishes. A wish goes: web page -> web server ->
+SETTING = f"""A New Year site lets people call home at midnight. These are demo calls: a call is connected
+once it is saved in the database, and until then the caller waits. A call goes: web page -> web server ->
 Redis queue -> worker -> Postgres database -> shown on the page. Redis also caches firework frames.
-Big screens at the venue each hold one database connection. The worker saves wishes oldest first.
-Alert: new wishes are no longer being saved.
+Big screens in the cities each hold one database connection. The worker connects calls oldest first.
+Alert: calls are not connecting.
 
 Checks you can ask for (all read-only):
 {chr(10).join(f"- {c.name}: {c.about}" for c in CHECKS.values())}

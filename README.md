@@ -13,15 +13,17 @@ start from nothing every time is slow and costs money.
 
 ## What it does
 
-1. A small New Year show takes live wishes. A judge secretly breaks it, for real.
-2. A test wish stops arriving, so a case opens by itself.
+1. A New Year site connects demo calls between cities at midnight. No phone really rings: a call
+   is connected once it has gone through the queue and the worker into the database. A judge
+   secretly breaks it, for real.
+2. Test calls stop connecting, so a case opens by itself.
 3. Saved checks are tried first. If one fits on every fact, its fix is offered with **0 AI calls**.
 4. If the symptom is the same but the facts differ, it is a **copycat**. The old fix is
    refused and the AI is called, for at most 5 calls.
 5. If the proof is too thin, it says **"not sure yet"** and names what is missing.
 6. A judge can also plant a **fake log line** to frame an innocent part. A log alone cannot convict:
    every claim is compared with a real check, and a false one is stamped "Doesn't match the facts".
-7. Nothing changes until a person approves. The case is solved only when a new test wish
+7. Nothing changes until a person approves. The case is solved only when a new test call
    really reaches the database.
 
 ## Run it
@@ -37,9 +39,9 @@ cp .env.example .env      # then paste your keys into .env
 ./start.sh
 ```
 
-Open http://localhost:8080 for the show, `/judge` to break it, and `/case` for the case file.
+Open http://localhost:8080 for the site, `/judge` to break it, and `/case` for the case file.
 Before a demo, run `./start.sh fresh`. It resets the show, forgets every saved check, and says READY
-only when a test wish has really reached the database.
+only when a test call has really reached the database.
 
 **No Nebius key yet?** The app then uses mock answers. They are written by hand, are not AI,
 and are labelled "mock" on screen. A real key switches them off. Set `NEBIUS_MOCK=off` to
@@ -65,7 +67,7 @@ Redis or PostgreSQL docs and the open web at the same time, and lists good offic
 The results go to the detective as evidence and appear in the case with links.
 
 A log line is never sent. It can only select one of a few fixed searches, so private text
-cannot leak. The wrong-queue and stuck-wish faults have no public error, so no search runs there.
+cannot leak. The wrong-queue and stuck-call faults have no public error, so no search runs there.
 
 ## How it is built
 
@@ -82,16 +84,16 @@ browser -> web (nginx) -> show -> Redis queue -> worker -> Postgres
 | `backend/detective` | alarm, checks, AI, search, saved checks, fixes |
 | `web/src` | the three screens, in React and TypeScript. Colours are at the top of `style.css`, headlines and pictures in `looks.ts` |
 
-**The four faults** look the same to viewers: wishes stop.
+**The four faults** look the same to callers: nothing connects.
 
 | Fault | What really happens | The fix, after a person approves |
 |---|---|---|
-| Redis is full | firework frames with no expiry fill its memory, so it refuses new wishes | clear the frames and undo the setting |
+| Redis is full | firework frames with no expiry fill its memory, so it refuses new calls | clear the frames and undo the setting |
 | Wrong queue | a release points the worker at a queue nobody writes to | point it back |
 | No database connections | a release opens a connection for 60 big screens and hits the limit of 20 | undo the number of screens |
-| Stuck wish | one wish in an old format sits at the front, and the worker retries it forever | move it to a separate list, deleting nothing |
+| Stuck call | one call in an old format sits at the front, and the worker retries it forever | move it to a separate list, deleting nothing |
 
-The worker removes a wish from the queue only after saving it, so an outage does not lose waiting wishes.
+The worker removes a call from the queue only after saving it, so an outage does not lose waiting calls.
 
 **The sealed envelope** shows a SHA-256 code of the judge's choice before the investigation
 starts, so anyone can check afterwards that the answer was not changed.

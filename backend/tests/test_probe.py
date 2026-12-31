@@ -1,4 +1,4 @@
-"""The alarm must stop ringing once a new test wish has been saved."""
+"""The alarm must stop ringing once a new test call has been saved."""
 
 import asyncio
 import time

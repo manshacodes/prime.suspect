@@ -18,7 +18,7 @@ import psycopg
 from redis.exceptions import RedisError
 
 from common.clients import row, rows
-from show.common import PUBLISH_QUEUE, read_wish
+from show.common import PUBLISH_QUEUE, read_call
 
 
 @dataclass
@@ -47,10 +47,10 @@ async def redis_memory(t: Tools):
     return readings, {"memory_full": bool(limit) and used >= limit * 0.98}
 
 
-async def wish_queue(t: Tools):
-    before = await t.redis.llen("wishes")
-    await asyncio.sleep(5)  # the probe sends a wish every 2 seconds
-    after = await t.redis.llen("wishes")
+async def call_queue(t: Tools):
+    before = await t.redis.llen("calls")
+    await asyncio.sleep(5)  # the probe sends a call every 2 seconds
+    after = await t.redis.llen("calls")
     return {"waiting": before, "waiting_5s_later": after}, {"queue_growing": after > before}
 
 
@@ -59,11 +59,11 @@ async def front_of_queue(t: Tools):
     problem = None
     try:
         if oldest is not None:
-            read_wish(oldest)
+            read_call(oldest)
     except ValueError as error:
         problem = str(error)
-    # Say what is wrong with it, but never show what somebody wished for.
-    return {"a_wish_is_waiting": oldest is not None, "problem": problem}, {"oldest_wish_readable": not problem}
+    # Say what is wrong with it, but never show who was calling whom.
+    return {"a_call_is_waiting": oldest is not None, "problem": problem}, {"oldest_call_readable": not problem}
 
 
 async def queue_routing(t: Tools):
@@ -105,7 +105,7 @@ async def database(t: Tools):
 
 async def send_path(t: Tools):
     sent = await t.probe.send()
-    return {"http_status": sent.status or "no answer"}, {"web_accepts_wishes": sent.status == 202}
+    return {"http_status": sent.status or "no answer"}, {"web_accepts_calls": sent.status == 202}
 
 
 async def show_clock(t: Tools):
@@ -149,16 +149,16 @@ CHECKS = {
         Check("app_logs", "Recent log lines from the web server and worker", {}, app_logs),
         Check("recent_releases", "What the latest releases changed", {}, recent_releases),
         Check(
-            "send_path", "Send one test wish through the public page",
-            {"web_accepts_wishes": "the web server accepted a new wish"}, send_path,
+            "send_path", "Send one test call through the public page",
+            {"web_accepts_calls": "the web server accepted a new call"}, send_path,
         ),
         Check(
-            "wish_queue", "Watch the wishes queue for five seconds",
-            {"queue_growing": "wishes are piling up unread in the queue"}, wish_queue,
+            "call_queue", "Watch the calls queue for five seconds",
+            {"queue_growing": "calls are piling up unread in the queue"}, call_queue,
         ),
         Check(
-            "front_of_queue", "Look at the oldest waiting wish",
-            {"oldest_wish_readable": "nothing broken is blocking the front of the queue"}, front_of_queue,
+            "front_of_queue", "Look at the oldest waiting call",
+            {"oldest_call_readable": "nothing broken is blocking the front of the queue"}, front_of_queue,
         ),
         Check(
             "worker_alive", "Look for the worker's latest heartbeat",

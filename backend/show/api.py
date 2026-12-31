@@ -1,4 +1,4 @@
-"""The New Year show: countdown, live wishes, and the firework frame cache."""
+"""The New Year show: countdown, live demo calls, and the firework frame cache."""
 
 import asyncio
 import json
@@ -82,34 +82,39 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="New Year show", lifespan=lifespan)
 
 
-class Wish(BaseModel):
+CITY = Field(pattern=r"^[a-z][a-z-]{1,29}$")  # a short id such as "new-york"
+
+
+class Call(BaseModel):
     name: str = Field(min_length=1, max_length=40)
-    message: str = Field(min_length=1, max_length=140)
+    to: str = Field(min_length=1, max_length=40)
+    from_city: str = CITY
+    to_city: str = CITY
     kind: Literal["guest", "probe"] = "guest"
 
 
-@app.post("/api/show/wishes", status_code=202)
-async def send_wish(wish: Wish):
-    wish_id = str(uuid.uuid4())
-    payload = wish.model_dump() | {
-        "id": wish_id,
+@app.post("/api/show/calls", status_code=202)
+async def send_call(call: Call):
+    call_id = str(uuid.uuid4())
+    payload = call.model_dump() | {
+        "id": call_id,
         "sent_at": datetime.now(timezone.utc).isoformat(),
     }
     try:
         await cache.lpush(PUBLISH_QUEUE, json.dumps(payload))
     except RedisError as error:
-        await log(db, "web", "error", f"could not queue wish: {error}")
-        raise HTTPException(503, "Your wish could not be sent. Please try again.")
-    return {"id": wish_id}
+        await log(db, "web", "error", f"could not queue call: {error}")
+        raise HTTPException(503, "The line is down. Please try again.")
+    return {"id": call_id}
 
 
 @app.get("/api/show")
 async def show():
     stage = await row(db, "SELECT midnight_at, now() AS server_time FROM stage")
-    wishes = await rows(
+    calls = await rows(
         db,
-        """SELECT id, name, message, saved_at FROM wishes
+        """SELECT id, name, "to", from_city, to_city, saved_at FROM calls
            WHERE kind = 'guest' ORDER BY saved_at DESC LIMIT 40""",
     )
     config = await live_config(db)
-    return stage | {"banner": config["banner"], "wishes": wishes}
+    return stage | {"banner": config["banner"], "calls": calls}
