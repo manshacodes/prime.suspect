@@ -1,9 +1,12 @@
 """Investigate any public website from outside. Runs apart from the show, with no way to its data."""
 
 import asyncio
+import contextlib
+import os
 import secrets
 import time
 from collections import OrderedDict, deque
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
 from fastapi import FastAPI, HTTPException
@@ -11,7 +14,9 @@ from pydantic import BaseModel, Field
 
 from inspector import checks, findings, web_search
 from inspector.guard import Address, Refused, read_address
+from inspector.practice import FAULTS, PracticeSite
 from inspector.verdict import judge
+from inspector.watch import EVERY, LIMIT, Desk, Full, Site
 from inspector.world import World
 
 STEPS = {
@@ -30,12 +35,16 @@ KEEP, AT_ONCE, PER_MINUTE = 50, 3, 15
 
 
 class Investigation:
-    def __init__(self, target: Address, world: World) -> None:
-        self.target, self.world, self.readings = target, world, {}
+    """One look at one website. A light one is the short check that the watcher repeats: it opens the
+    page once and never searches the web. For the practice site there is no news to search for."""
+
+    def __init__(self, target: Address, world: World, light: bool = False, practice: bool = False) -> None:
+        self.target, self.world, self.readings, self.light, self.practice = target, world, {}, light, practice
         self.case = {
             "id": secrets.token_urlsafe(8), "host": target.host, "url": target.url, "state": "investigating",
             "opened_at": now(), "closed_at": None, "steps": [], "verdict": None,
-            "known_trouble": None, "docs": None, "tavily": web_search.connected(),
+            "known_trouble": None, "docs": None, "tavily": web_search.connected() and not light,
+            "practice": practice, "watched": None,
         }
 
     async def step(self, name: str, work):
@@ -64,9 +73,9 @@ class Investigation:
 
     async def look(self) -> None:
         world, target = self.world, self.target
-        names, _ = await asyncio.gather(
+        names, *_ = await asyncio.gather(
             self.step("names", checks.names(world, target)),
-            self.step("registration", checks.registration(world, target)),
+            *([] if self.practice or "registration" in self.readings else [self.step("registration", checks.registration(world, target))]),
         )
         if names is None:
             self.readings["names"] = {"answers": {}, "codes": [], "ips": [], "private": False}
@@ -87,12 +96,14 @@ class Investigation:
             start = target if doors["secure_open"] else Address("http", target.host, target.path)
             trusted = not cert or cert.get("trusted", False)
             if not cert or cert["handshake"]:
-                await self.step("page", checks.page(world, start, trusted, self.tell_visit))
-        if doors["secure_open"] and doors["plain_open"] and cert and cert.get("trusted"):
+                await self.step("page", checks.page(world, start, trusted, self.tell_visit, 1 if self.light else checks.OPENS))
+        if doors["secure_open"] and doors["plain_open"] and cert and cert.get("trusted") and not self.light:
             await self.step("plain_door", checks.plain_door(world, target))
+        if self.light:
+            return
         if not (doors["secure_open"] or doors["plain_open"]) or (cert and cert.get("code") == 62):
             await self.step("twin", checks.twin(world, target))
-        if not (doors["secure_open"] or doors["plain_open"]) and web_search.connected():
+        if not (doors["secure_open"] or doors["plain_open"]) and self.case["tavily"] and not self.practice:
             await self.step("second_look", web_search.try_to(web_search.second_look(target.url)))
 
     async def run(self) -> None:
@@ -101,8 +112,8 @@ class Investigation:
             verdict = judge(self.target.host, self.readings)
             docs = verdict.pop("docs")
             self.case["verdict"] = verdict
-            if web_search.connected():
-                extra = [self.search("known_trouble", web_search.known_trouble(self.target.host))]
+            if self.case["tavily"]:
+                extra = [] if self.practice else [self.search("known_trouble", web_search.known_trouble(self.target.host))]
                 if docs:
                     extra.append(self.search("docs", web_search.how_to_fix(*docs)))
                 await asyncio.gather(*extra)
@@ -121,8 +132,28 @@ def now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-app = FastAPI(title="Prime Suspect: any website")
-world = World()
+world, practice = World(), PracticeSite()
+
+
+def inspect(site: Site, light: bool) -> Investigation:
+    return Investigation(site.target, practice.world if site.practice else world, light, site.practice)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    global desk
+    await practice.become(None)
+    desk = Desk(inspect, Site(practice.target, practice=True), os.environ.get("WATCH_FILE"))
+    clock = asyncio.create_task(desk.run())
+    yield
+    clock.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await clock
+    practice.stop()
+
+
+app = FastAPI(title="Prime Suspect: any website", lifespan=lifespan)
+desk: Desk | None = None
 kept: OrderedDict[str, Investigation] = OrderedDict()
 running: set[asyncio.Task] = set()
 started: deque[float] = deque()
@@ -132,15 +163,27 @@ class Request(BaseModel):
     address: str = Field(min_length=1, max_length=500)
 
 
-@app.post("/api/website", status_code=202)
-async def investigate(request: Request) -> dict:
+class Break(BaseModel):
+    fault: str | None = None
+
+
+def allow(address: str) -> Address:
+    """A public address, and not too many of them in one minute."""
     try:
-        target = read_address(request.address)
+        target = read_address(address)
     except Refused as refusal:
         raise HTTPException(422, str(refusal)) from None
     while started and time.monotonic() - started[0] > 60:
         started.popleft()
-    if len(running) >= AT_ONCE or len(started) >= PER_MINUTE:
+    if len(started) >= PER_MINUTE:
+        raise HTTPException(429, "Too many checks at once. Please try again in a minute.")
+    return target
+
+
+@app.post("/api/website", status_code=202)
+async def investigate(request: Request) -> dict:
+    target = allow(request.address)
+    if len(running) >= AT_ONCE:
         raise HTTPException(429, "Too many checks at once. Please try again in a minute.")
     started.append(time.monotonic())
     investigation = Investigation(target, world)
@@ -153,8 +196,46 @@ async def investigate(request: Request) -> dict:
     return {"id": investigation.case["id"]}
 
 
+@app.get("/api/website/watched")
+async def watched() -> dict:
+    return {
+        "now": now(), "every": EVERY, "limit": LIMIT, "tavily": web_search.connected(),
+        "sites": [site.show() for site in desk.everyone()],
+        "practice": {"fault": practice.fault, "faults": [{"id": k, "label": v} for k, v in FAULTS.items()]},
+    }
+
+
+@app.post("/api/website/watched", status_code=201)
+async def watch(request: Request) -> dict:
+    target = allow(request.address)
+    try:
+        site = desk.add(target)
+    except Full as full:
+        raise HTTPException(409, str(full)) from None
+    started.append(time.monotonic())
+    return {"id": site.kept["id"]}
+
+
+@app.delete("/api/website/watched/{site_id}")
+async def stop_watching(site_id: str) -> dict:
+    if not desk.remove(site_id):
+        raise HTTPException(404, "This website is not being watched.")
+    return {}
+
+
+@app.post("/api/website/practice")
+async def break_practice(request: Break) -> dict:
+    """Only our own practice site can be broken, and only in these ways."""
+    if request.fault is not None and request.fault not in FAULTS:
+        raise HTTPException(422, "The practice site cannot break in that way.")
+    await practice.become(request.fault)
+    return {}
+
+
 @app.get("/api/website/{case_id}")
 async def read(case_id: str) -> dict:
-    if case_id not in kept:
-        raise HTTPException(404, "This case is no longer kept. Please check the website again.")
-    return kept[case_id].case
+    if case_id in kept:
+        return kept[case_id].case
+    if case := desk and desk.case(case_id):
+        return case
+    raise HTTPException(404, "This case is no longer kept. Please check the website again.")

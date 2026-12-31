@@ -197,6 +197,7 @@ export function StoryPage() {
             <input id="yours" name="address" placeholder="yourwebsite.com" defaultValue={SAMPLE ? "expired.example" : ""} required autoComplete="off" autoCapitalize="none" spellCheck={false} />
             <button className="press">Investigate</button>
             <small>{SAMPLE ? "This preview only knows practice websites. The real app checks real ones." : "It looks from the outside, so it can only say what the outside shows."}</small>
+            <a className="or-watch" href={link("/watch")}>Or let it keep watch, and open the case by itself</a>
           </form>
           {sealed && <p className="hold">Sealed. Breaking it the same way.</p>}
           <nav className="more" aria-label="All pages">

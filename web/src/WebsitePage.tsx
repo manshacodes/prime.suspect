@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { flushSync } from "react-dom";
-import { usePoll } from "./api";
+import { post, useAction, usePoll } from "./api";
 import wall from "./art/newsprint.webp";
 import { Checking } from "./Checking";
 import { ART } from "./looks";
@@ -8,8 +8,9 @@ import { link, SAMPLE } from "./Masthead";
 import { CutOut, Marker, Row, Stamp } from "./print";
 import { BLIND, type Found, type SiteCase } from "./website";
 import "./website.css";
+import "./watch.css";
 
-const LINEUP = [
+export const LINEUP = [
   { id: "domain", name: "The domain name", asks: "Is it still registered?", picture: ART.unknown },
   { id: "dns", name: "The address book (DNS)", asks: "Does the name lead to a server?", picture: ART.worker },
   { id: "server", name: "The server", asks: "Does anyone open the door?", picture: ART.database },
@@ -94,6 +95,7 @@ function Page({ c, form, lost }: { c?: SiteCase; form: React.ReactNode; lost?: b
             : v ? v.meaning : c ? ""
             : "Paste any website. Prime Suspect checks every part of the way to it, and shows you who is guilty, with proof."}
         </p>
+        {v && c && (c.practice ? <p className="keep"><a href={link("/watch")}>Back to the watch</a></p> : <Keep url={c.url} />)}
         {form}
         {v && <Stamp key={c!.state} text={STAMPS[c!.state]} />}
       </section>
@@ -139,11 +141,23 @@ function Page({ c, form, lost }: { c?: SiteCase; form: React.ReactNode; lost?: b
         <div>
           <h2>Found by Tavily</h2>
           {!c ? <p>Tavily searches the web for a known outage, and for the official way to fix what we find.</p>
+            : c.practice && c.tavily ? <><p>This is our own practice site, so there is no outage news to look for.</p><Links title="How to fix it" found={c.docs} /></>
             : !c.tavily ? <p>Tavily is not connected, so there was no web search.</p>
             : <><Links title="Live reports" found={c.known_trouble} none="No page about an outage at this website this week." /><Links title="How to fix it" found={c.docs} /></>}
         </div>
       </section>
     </main>
+  );
+}
+
+/** One press, and the watcher looks at this website from now on. */
+function Keep({ url }: { url: string }) {
+  const { run, error, busy } = useAction();
+  return (
+    <div className="keep">
+      <button disabled={busy} onClick={() => run(async () => { await post("/api/website/watched", { address: url }); location.href = link("/watch"); })}>Keep watching this</button>
+      <span role="status">{error || "We look every 5 minutes and open a case by ourselves if it breaks."}</span>
+    </div>
   );
 }
 

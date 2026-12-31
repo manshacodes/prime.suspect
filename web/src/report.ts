@@ -55,11 +55,13 @@ export function reportOfSite(c: SiteCase): Report {
   const links = (found: SiteCase["docs"]) => (found?.results ?? []).map((r) => `${r.title}: ${r.url}`);
   return {
     title: c.state === "healthy" || c.state === "warning" ? `${c.host}: ${v.headline.toLowerCase()}` : v.headline,
-    lede: `${c.host}. ${v.meaning}`,
+    lede: `${c.practice ? "Our own practice site, broken on purpose" : c.host}. ${v.meaning}`,
     facts: [
       ["Address", c.url],
       ["Checked", `${when(c.opened_at)}, in ${lasted(c.opened_at, c.closed_at ?? c.opened_at)}`],
       ["How sure", v.certainty === "proved" ? "Proved by the readings below" : v.certainty === "likely" ? "Likely, seen from one place" : c.state === "healthy" ? "Every outside check passed" : "Not sure yet"],
+      ...(c.watched ? [["First seen", when(c.watched.first_seen)] as [string, string]] : []),
+      ...(c.watched?.recovered_at ? [["Back up", `${when(c.watched.recovered_at)}, after about ${lasted(c.watched.first_seen, c.watched.recovered_at)}`] as [string, string]] : []),
       ...(v.who ? [["Who can fix it", v.who] as [string, string]] : []),
     ],
     sections: filled([

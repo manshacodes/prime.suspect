@@ -3,12 +3,14 @@
 import asyncio
 import os
 import re
+import time
 from urllib.parse import urlsplit
 
 import httpx
 
 URL = "https://api.tavily.com"
 TROUBLE = re.compile(r"\b(outages?|down|status|incident|disruption|not working)\b", re.I)
+guides: dict[str, tuple[float, dict]] = {}  # searches for a fix that we already made. There are only as many as verdicts.
 
 
 def connected() -> bool:
@@ -16,7 +18,7 @@ def connected() -> bool:
 
 
 async def ask(path: str, **body) -> dict:
-    async with httpx.AsyncClient(timeout=20) as http:
+    async with httpx.AsyncClient(timeout=10) as http:
         answer = await http.post(
             f"{URL}/{path}", json=body, headers={"Authorization": f"Bearer {os.environ['TAVILY_API_KEY']}"}
         )
@@ -60,15 +62,18 @@ async def known_trouble(host: str) -> dict:
 
 
 async def how_to_fix(query: str, domains: list[str] | None) -> dict:
+    """The guides for one fault stay the same for a day, so the same search is not paid for twice."""
+    if query in guides and time.monotonic() - guides[query][0] < 24 * 3600:
+        return guides[query][1]
     only = {"include_domains": domains} if domains else {}
     found = (await ask("search", query=query, max_results=5, search_depth="basic", **only))["results"]
-    return {
-        "query": query,
-        "results": [
-            {"title": r["title"][:140], "url": r["url"], "official": bool(domains)}
-            for r in found if r["url"].startswith("https://") and not r["url"].endswith((".md", ".json"))
-        ][:3],
+    pages = {  # by title, because the same page often comes back under several addresses
+        r["title"]: {"title": r["title"][:140], "url": r["url"], "official": bool(domains)}
+        for r in reversed(found) if r["url"].startswith("https://") and "@" not in r["url"] and not r["url"].endswith((".md", ".json"))
     }
+    answer = {"query": query, "results": list(reversed(pages.values()))[:3]}
+    guides[query] = (time.monotonic(), answer)
+    return answer
 
 
 async def second_look(url: str) -> dict:

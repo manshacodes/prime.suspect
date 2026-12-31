@@ -256,7 +256,7 @@ def judge(host: str, r: dict) -> dict:
             "site", f"All {len(opens)} visits got error code {status}.{says}", "The website's own program is failing",
             "The name, the server and the certificate are fine. The program that makes the pages is not.", who="The website's developers",
             steps=["Look at the application's error log at the time below.", "Check what changed in the last release, and undo it if it fits.", "Check the services it needs, such as its database."],
-            missing=["The reason inside the program. Only its own logs show that."], docs=(f"HTTP {status} error server-side troubleshooting", ["developer.mozilla.org"]),
+            missing=["The reason inside the program. Only its own logs show that."], docs=(f"HTTP {status} error server-side troubleshooting", ["developer.mozilla.org/en-US"]),
         )
     if page["site_says"]:
         return case.guilty("site", f"The page opens, but {page['site_says']}.", "The server is up, but the website is not there", "Visitors reach a server, but not the website they expected.",
@@ -276,7 +276,7 @@ def judge(host: str, r: dict) -> dict:
     seconds = page["seconds"]
     if seconds > SLOW_SECONDS:
         return case.guilty(
-            "speed", f"The first answer took {seconds} seconds, the middle one of {len(opens)} visits. Over {SLOW_SECONDS} counts as poor.",
+            "speed", f"The first answer took {seconds} seconds{f", the middle one of {len(opens)} visits" if len(opens) > 1 else ""}. Over {SLOW_SECONDS} counts as poor.",
             "It is up, but slow", "Everything works, but visitors wait a long time for the first answer.", certainty="likely", who="The website's developers",
             steps=["Check how long the server takes to make the page.", "Save finished pages in a cache or a CDN.", "Check that the server is not overloaded."],
             missing=["Speed from other places. Distance from our server also adds time."], docs=("optimize time to first byte TTFB", ["web.dev"]),

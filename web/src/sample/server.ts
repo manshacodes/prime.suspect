@@ -2,6 +2,7 @@
    Each case was recorded from a test run with mock AI answers; only the waiting is acted. The web results are real Tavily answers to the same question, saved on 31 December. */
 import type { Call, Case, Clue, CheckResult, Detective, Judge, Live, SavedCheck, Show, TestCall } from "../api";
 import recorded from "./recorded.json";
+import { breakPractice, readWatch, readWatchCase, refuseWatch } from "./watch";
 import { openSite, readSite } from "./sites";
 
 type Fault = keyof typeof recorded.solved;
@@ -151,7 +152,9 @@ window.fetch = async (input, init) => {
   const path = String(input);
   if (!path.startsWith("/api/")) return real(input, init);
   if (path === "/api/website") return openSite(JSON.parse(String(init?.body)).address);
-  if (path.startsWith("/api/website/")) return readSite(path.split("/").pop()!);
+  if (path === "/api/website/watched") return init?.method === "POST" ? refuseWatch() : readWatch();
+  if (path === "/api/website/practice") return breakPractice(JSON.parse(String(init?.body)).fault);
+  if (path.startsWith("/api/website/")) { const c = readWatchCase(path.split("/").pop()!); return c ? Response.json(c) : readSite(path.split("/").pop()!); }
   if (init?.method === "POST") {
     if (path === "/api/show/calls") { const got = dial(JSON.parse(String(init.body))); return Response.json(got ?? { detail: "The line is down." }, { status: got ? 202 : 503 }); }
     const refused = await act(path, init.body ? JSON.parse(String(init.body)) : {});

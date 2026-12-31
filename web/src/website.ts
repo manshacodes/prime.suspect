@@ -21,6 +21,8 @@ export type SiteCase = {
   known_trouble: Found;
   docs: Found;
   tavily: boolean;
+  practice?: boolean; // our own practice site, see backend/inspector/practice.py
+  watched?: { first_seen: string; recovered_at: string | null } | null; // opened by the watcher
 };
 
 /** What nobody can see from outside. Said on every page and in every report. */

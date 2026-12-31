@@ -118,3 +118,6 @@
   .tale-room .room > header { top: 0; padding-top: 4rem !important; } .tale-room .log { top: auto; }
   .after { padding: 5rem 0 2rem; } .ways { grid-template-columns: minmax(0, 1fr); } .ways > * { padding: 2rem 1.8rem; } .ways strong { font-size: 1.8rem; }
 }
+
+/* The way to the watch, under "Now try a real website". */
+.yours .or-watch { grid-column: 1 / -1; justify-self: start; font: 1.55rem/1.15 var(--head); text-transform: uppercase; color: var(--red); text-underline-offset: 0.18em; } .yours .or-watch:hover { color: var(--black); }

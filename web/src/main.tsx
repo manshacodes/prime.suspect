@@ -8,13 +8,14 @@ import { ReportPage } from "./ReportPage";
 import { RoomPage } from "./RoomPage";
 import { ShowPage } from "./ShowPage";
 import { StoryPage } from "./story/StoryPage";
+import { WatchPage } from "./WatchPage";
 import { WebsitePage } from "./WebsitePage";
 import "@fontsource-variable/archivo/wdth.css";
 import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/600.css";
 import "./style.css";
 
-const pages = { "/": StoryPage, "/party": ShowPage, "/room": RoomPage, "/judge": JudgePage, "/case": CasePage, "/website": WebsitePage, "/report": ReportPage };
+const pages = { "/": StoryPage, "/party": ShowPage, "/room": RoomPage, "/judge": JudgePage, "/case": CasePage, "/website": WebsitePage, "/watch": WatchPage, "/report": ReportPage };
 
 function App() {
   const [path, setPath] = useState(pathNow);
