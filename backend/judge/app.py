@@ -27,7 +27,17 @@ FAULTS = {
         "label": "The worker is watching the wrong queue",
         "config": {"worker_queue": "wishes-live"},
     },
+    "db_connections": {
+        "label": "The big screens used up every database connection",
+        "config": {"wall_screens": 60},
+    },
+    "stuck_wish": {
+        "label": "A broken wish is jamming the front of the queue",
+        "config": {},
+    },
 }
+# A wish from an older version of the page: "text" was later renamed "message".
+BROKEN_WISH = {"id": "0", "kind": "guest", "name": "Old page", "text": "Happy New Year!"}
 # A fake log line that blames an innocent part. Nothing is wrong with that part.
 FAKE_CLUES = {
     "clock": ("web", "clock failed: show time is 5h30m ahead of its source"),
@@ -38,6 +48,7 @@ HEALTHY = {
     "worker_queue": "wishes",
     "fx_frames": 50,
     "fx_ttl_seconds": 60,
+    "wall_screens": 2,
     "banner": "Send a wish into 2027",
 }
 
@@ -59,7 +70,7 @@ app = FastAPI(title="Judge", lifespan=lifespan)
 
 
 class Break(BaseModel):
-    fault: Literal["redis_full", "wrong_queue", "surprise"]
+    fault: Literal["redis_full", "wrong_queue", "db_connections", "stuck_wish", "surprise"]
     hide_clues: bool = False
     fake_clue: Literal["none", "clock", "database", "worker"] = "none"
 
@@ -76,8 +87,9 @@ async def set_clues(hidden: bool) -> None:
     """Really take away (or give back) the detective's access to the best clues."""
     global clues_hidden
     verb, word = ("REVOKE", "FROM") if hidden else ("GRANT", "TO")
-    await rows(db, f"{verb} SELECT ON app_logs, releases, service_status {word} detective")
-    await cache.execute_command("ACL", "SETUSER", "detective", "-info" if hidden else "+info")
+    await rows(db, f"{verb} SELECT ON app_logs, releases, service_status, show_connections {word} detective")
+    sign = "-" if hidden else "+"
+    await cache.execute_command("ACL", "SETUSER", "detective", f"{sign}info", f"{sign}lindex")
     clues_hidden = hidden
 
 
@@ -96,7 +108,11 @@ async def break_show(order: Break):
     global sealed
     if sealed and not sealed["revealed"]:
         raise HTTPException(409, "The show already has a sealed fault. Open the envelope or reset first.")
-    fault = secrets.choice(list(FAULTS)) if order.fault == "surprise" else order.fault
+    if order.fault == "db_connections" and order.fake_clue == "database":
+        raise HTTPException(409, "The database really is guilty in that one. Frame someone else.")
+    # Framing only works on an innocent part, so a surprise never picks the framed one.
+    choices = [f for f in FAULTS if not (f == "db_connections" and order.fake_clue == "database")]
+    fault = secrets.choice(choices) if order.fault == "surprise" else order.fault
     answer = {"fault": fault, "fake_clue": order.fake_clue, "code": secrets.token_hex(16)}
     text = json.dumps(answer, sort_keys=True)
     live = (await row(db, "SELECT config FROM releases ORDER BY id DESC LIMIT 1"))["config"]
@@ -106,6 +122,7 @@ async def break_show(order: Break):
         "seal": hashlib.sha256(text.encode()).hexdigest(),
         "revealed": False,
         "answer": {
+            "fault": fault,
             "label": FAULTS[fault]["label"],
             "fake_clue": FAKE_CLUES[order.fake_clue][1] if order.fake_clue != "none" else None,
             "text": text,
@@ -116,6 +133,8 @@ async def break_show(order: Break):
     await release(
         "Midnight release", live | {"banner": "Almost midnight. Make a wish!"} | FAULTS[fault]["config"]
     )
+    if fault == "stuck_wish":
+        await cache.rpush("wishes", json.dumps(BROKEN_WISH))  # the front of the line
     if order.fake_clue != "none":
         await rows(
             db, "INSERT INTO app_logs (service, level, message) VALUES (%s, 'error', %s)",
@@ -147,7 +166,7 @@ async def reset():
     await set_clues(False)
     async for key in cache.scan_iter("fx:*", count=500):
         await cache.unlink(key)
-    await cache.unlink("wishes", "wishes-live")
+    await cache.unlink("wishes", "wishes-live", "wishes-set-aside")
     await rows(db, "DELETE FROM app_logs")
     await rows(db, "UPDATE stage SET midnight_at = now() + interval '10 minutes'")
     sealed = None

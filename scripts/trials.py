@@ -15,7 +15,8 @@ from pathlib import Path
 
 from client import DIAGNOSED, call, healthy_start, post, wait_for_case
 
-RIGHT_FIX = {"redis_full": "clear_firework_cache", "wrong_queue": "restore_worker_queue"}
+RIGHT_FIX = {"redis_full": "clear_firework_cache", "wrong_queue": "restore_worker_queue",
+             "db_connections": "free_database_connections", "stuck_wish": "set_broken_wish_aside"}
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--runs", type=int, default=9)
@@ -29,7 +30,7 @@ for n in range(runs):
     before = healthy_start()
     hidden = n % 3 == 2
     fake = random.choice(["clock", "database", "worker"]) if n % 3 == 1 else "none"
-    fault = random.choice(list(RIGHT_FIX))
+    fault = random.choice([f for f in RIGHT_FIX if (f, fake) != ("db_connections", "database")])
     post("/api/judge/break", {"fault": fault, "hide_clues": hidden, "fake_clue": fake})
     case = wait_for_case(before, *DIAGNOSED)
     named = (case["verdict"] or {}).get("fix")

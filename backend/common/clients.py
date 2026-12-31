@@ -7,10 +7,10 @@ from psycopg_pool import AsyncConnectionPool
 from redis.asyncio import Redis
 
 
-def postgres(env: str = "DATABASE_URL", size: int = 4) -> AsyncConnectionPool:
+def postgres(env: str = "DATABASE_URL", size: int = 4, keep_open: int = 1) -> AsyncConnectionPool:
     return AsyncConnectionPool(
         os.environ[env],
-        min_size=1,
+        min_size=keep_open,
         max_size=size,
         open=False,
         kwargs={"autocommit": True, "row_factory": dict_row},

@@ -21,7 +21,14 @@ SUSPECTS = {
         "queue_routing.queue_names_match", False, "restore_worker_queue",
         "The worker is reading a different queue from the one wishes go to",
     ),
-    "Database": ("database.connections_exhausted", True, "none", "The database has no free connections"),
+    "Database connections": (
+        "database.connections_exhausted", True, "free_database_connections",
+        "The big screens used up every database connection, so wishes cannot be saved",
+    ),
+    "Stuck wish": (
+        "front_of_queue.oldest_wish_readable", False, "set_broken_wish_aside",
+        "One broken wish is stuck at the front and blocks everyone behind it",
+    ),
 }
 
 
@@ -30,6 +37,8 @@ CLAIMS = {
     "when used memory": ("Redis is out of memory", "redis_memory.memory_full", True),
     "clock failed": ("The clock is wrong", "show_clock.clock_correct", False),
     "no free connections": ("The database is out of connections", "database.connections_exhausted", True),
+    "too many connections for role": ("The show is out of connections", "database.connections_exhausted", True),
+    "could not read the oldest wish": ("A wish is unreadable", "front_of_queue.oldest_wish_readable", False),
     "worker crashed": ("The worker is not running", "worker_alive.worker_running", False),
 }
 
