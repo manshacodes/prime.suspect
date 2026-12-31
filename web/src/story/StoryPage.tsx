@@ -238,11 +238,11 @@ function CaseStep({ c, all, busy, approve, onFixed }: { c: Case; all: Detective;
 
   return (
     <section className={`solve ${told ? "told" : "playing"}`}>
-      <Board c={c} all={all} story={story} done={done} focus={focus} jump={jump} near={1.7} />
+      <Board c={c} all={all} story={story} done={done} focus={focus} jump={jump} near={2.1} />
       {done.has("testing") && working && <TestCall through={fixed} />}
       <div className="desk" aria-live="polite">
-        <div>
-          <h1>{!told ? "Who did it?" : lost || !c.verdict ? "Not sure yet." : fixed ? "Fixed." : done.has("testing") ? "Did it work?" : working ? "Fixing it..." : c.route === "saved" ? "We know this one." : "Got them."}</h1>
+        <div className="line">
+          <h1>{!told ? "Who did it?" : lost || !c.verdict ? "Not sure yet." : fixed ? "Fixed." : done.has("testing") ? "Did it work?" : working ? "Fixing it..." : c.route === "saved" ? "Seen before." : "Got them."}</h1>
           <p>{!told || working ? now?.text ?? "Looking for clues..." : lost || !c.verdict ? "There isn't enough proof, so it won't guess." : <b>{c.verdict.cause}.</b>}</p>
           <small>{c.route === "saved" ? "AI asked 0 times. A saved check solved it." : mock ? <><mark>Mock AI</mark> Real checks, hand-written AI answers.</> : `AI asked ${c.ai_calls.length} times.`}</small>
         </div>
@@ -255,7 +255,7 @@ function CaseStep({ c, all, busy, approve, onFixed }: { c: Case; all: Detective;
                 <h2>What the fix does</h2>
                 <p><b>{all.fixes[c.verdict.fix]?.label}.</b> {all.fixes[c.verdict.fix]?.does}</p>
                 {!working && <button className="press" disabled={busy} onClick={approve}>Approve the fix</button>}
-                {c.state === "awaiting_approval" && <small>Nothing is touched until you approve.</small>}
+                {c.state === "awaiting_approval" && <small className="calm">Nothing is touched until you approve.</small>}
               </>}
         </div>
       </div>
@@ -268,7 +268,7 @@ function TestCall({ through }: { through: boolean }) {
   return (
     <div className={`test-call ${through ? "through" : ""}`}>
       <span>New test call</span>
-      <svg viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden><path className="ringing" d="M0 20H1000" /><path className="joined" pathLength="1" d="M0 20H1000" /></svg>
+      <i aria-hidden />
       <b>{through ? "Connected" : "Ringing"}</b>
     </div>
   );

@@ -206,15 +206,15 @@ function CaseFile({ c, all, busy, act }: {
 
 /** Why the engineer can trust the answer. Every line is counted from the case, nothing is estimated. */
 export function Sureness({ c, all, done, told, show }: { c: Case; all: Detective; done: Set<string>; told: boolean; show: (...papers: string[]) => void }) {
-  const cleared = c.suspects.filter((s) => s.status === "cleared");
-  const lies = told ? c.clues?.filter((x) => x.stamp === "does not match").length ?? 0 : 0;
+  const cleared = c.suspects.filter((s) => s.status === "cleared" && (told || done.has(`s:${s.name}:settled`)));
+  const lies = (c.clues ?? []).filter((x, i) => x.stamp === "does not match" && (told || done.has(`clue${i}:false`))).length;
   const checks = Object.values(c.results).filter((r) => r.ok && (told || done.has(r.check))).length;
   return (
     <div className="sure">
       <h2>How sure is it? <small>Click a line to see it on the wall</small></h2>
       <ul>
         <Line name="Checked live" at={Object.keys(c.results)} show={show}>{checks} {checks === 1 ? "part" : "parts"} of the website</Line>
-        {told && !!c.suspects.length && <Line name="Ruled out" at={cleared.map((s) => `s:${s.name}`)} show={show}>{cleared.length} of {c.suspects.length} suspects</Line>}
+        {(told || !!cleared.length) && !!c.suspects.length && <Line name="Ruled out" at={cleared.map((s) => `s:${s.name}`)} show={show}>{cleared.length} of {c.suspects.length} suspects</Line>}
         {told && c.verdict?.saved_check && <Line name="Seen before" at={[`file${c.verdict.saved_check}`]} show={show}>Matches saved check {c.verdict.saved_check}</Line>}
         {told && c.verdict?.proof.slice(0, 2).map((f) => <Line key={f} name="Proof" at={[f.split(".")[0]]} show={show}>{plain(all, f)}: <b>{yes(factNow(c, f))}</b></Line>)}
         {!!lies && <Line name="False clues" at={["app_logs"]} show={show}>{lies} log {lies === 1 ? "claim" : "claims"} thrown out</Line>}

@@ -34,6 +34,7 @@ export function RoomPage({ onOpen }: { onOpen?: () => void }) {
     <main className={`room ${down ? "down" : ""}`}>
       <Globe mood="watch" lines={lines.filter((l) => !seen.has(l.id) && seen.add(l.id))} look={null} midnight={82.5 + left / 240} alarm={down} />
       <header>
+        {onOpen && <b className="where">The control room</b>}
         <h1>{down ? "Calls are down." : "All quiet."}</h1>
         <p>{down ? `${failed} of the last ${tests.length} test calls did not connect.` : "Prime Suspect places a test call every 2 seconds. If they stop connecting, it opens a case by itself."}</p>
         {!SAMPLE && !down && !onOpen && (
@@ -64,7 +65,7 @@ export function RoomPage({ onOpen }: { onOpen?: () => void }) {
         </ul>
         <h2>Solved so far</h2>
         <ul>
-          {data.saved_checks.slice(-3).reverse().map((s) => <li key={s.id}><a href={link("/case")}>{s.cause}</a></li>)}
+          {data.saved_checks.slice(-3).reverse().map((s) => <li key={s.id}>{onOpen ? s.cause : <a href={link("/case")}>{s.cause}</a>}</li>)}
           {!data.saved_checks.length && <li>Nothing yet. A solved case is remembered here.</li>}
         </ul>
       </section>

@@ -19,9 +19,9 @@ export function useStory(c: Case, all: Detective, edit: (story: Story, c: Case, 
 
   useEffect(() => {
     if (!next) return;
-    const pause = !now ? 250 : now.ms * (waiting > 9 ? 0.72 : 1);
+    const pause = !now ? 250 : now.ms * (waiting > 9 && !fresh ? 0.72 : 1);
     // The camera sets off first, so the paper lands where you are already looking.
-    const look = setTimeout(() => setLead(next), pause * 0.42);
+    const look = setTimeout(() => setLead(next), fresh ? Math.max(0, pause - 460) : pause * 0.42);
     const timer = setTimeout(() => setDone((d) => new Set(d).add(next.id)), pause);
     return () => { clearTimeout(look); clearTimeout(timer); };
   }, [next?.id, now?.id]);
@@ -87,7 +87,7 @@ export function Board({ c, all, story, done, focus, jump, near = 1.12 }: {
       } else {
         cam.tz = wide; cam.tx = WORLD.w / 2; cam.ty = WORLD.h / 2;
       }
-      hold(cam, w, h);
+      hold(cam, w, h, near > 1.5 && !aim ? 0.24 : 0);
       if (!cam.z || calm()) { cam.z = cam.tz * (calm() ? 1 : 0.92); cam.x = cam.tx; cam.y = cam.ty; }
     };
     point();
@@ -106,7 +106,7 @@ export function Board({ c, all, story, done, focus, jump, near = 1.12 }: {
       before = t;
       const cam = camera.current;
       const w = view.current.clientWidth, h = view.current.clientHeight + cam.menu;
-      const ease = still ? 1 : 1 - Math.exp(-dt * 3.8);
+      const ease = still ? 1 : 1 - Math.exp(-dt * (near > 1.5 ? 5.2 : 3.8));
       cam.x += (cam.tx - cam.x) * ease;
       cam.y += (cam.ty - cam.y) * ease;
       cam.z += (cam.tz - cam.z) * ease;
@@ -229,9 +229,9 @@ function arrow(from: Box, to: Box, seed: number) {
   return { line, head: `M${wing(0.62)}L${q.x.toFixed(1)} ${q.y.toFixed(1)}L${wing(-0.52)}` };
 }
 
-/** Keeps the camera on the board. */
-function hold(cam: { tx: number; ty: number; tz: number }, w: number, h: number) {
-  const keep = (v: number, size: number, seen: number) => (seen >= size ? size / 2 : Math.min(size - seen / 2, Math.max(seen / 2, v)));
+/** Keeps the camera on the board. With some slack it may look a little past the edge, so a clipping there still ends up in the middle. */
+function hold(cam: { tx: number; ty: number; tz: number }, w: number, h: number, slack = 0) {
+  const keep = (v: number, size: number, seen: number) => (seen >= size * (1 + 2 * slack) ? size / 2 : Math.min(size * (1 + slack) - seen / 2, Math.max(seen / 2 - size * slack, v)));
   cam.tx = keep(cam.tx, WORLD.w, w / cam.tz);
   cam.ty = keep(cam.ty, WORLD.h, h / cam.tz);
 }
