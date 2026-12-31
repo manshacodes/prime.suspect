@@ -105,6 +105,20 @@ async function act(path: string, body: Record<string, unknown>): Promise<string 
   }
 }
 
+/** The first thing to see: a second case that looks like the first, solved and waiting for a yes. */
+async function begin() {
+  const long = new Date(Date.now() - 5 * 60_000).toISOString();
+  broken = { fault: "db_connections" };
+  cases = [investigate("db_connections")];
+  Object.assign(cases[0], { state: "resolved", opened_at: long, saved_as: 1 });
+  const v = cases[0].verdict!;
+  saved = [{ id: 1, cause: v.cause, fix: v.fix, signature: { [v.proof[0]]: true }, from_case: 1, solved_by: "a mock answer, approved by you", uses: 0 }];
+  await act("/api/judge/break", { fault: "stuck_wish", fake_clue: "database" });
+  round++; // the case is put on the wall here, not after a wait
+  cases.unshift({ ...investigate("stuck_wish", "database"), opened_at: long });
+}
+await begin();
+
 const detective = (): Detective => ({
   show_is_healthy: !broken, connected: { nebius: false, tavily: false, mock: true }, max_ai_calls: 5,
   cases, saved_checks: saved, fixes: recorded.fixes, facts: recorded.facts,

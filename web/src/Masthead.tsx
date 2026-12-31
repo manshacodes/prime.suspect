@@ -3,7 +3,7 @@ import { Snow } from "./Snow";
 /** In the sample version there is no server to ask for each page, so the address lives after a #. */
 export const SAMPLE = import.meta.env.MODE === "sample";
 export const link = (path: string) => (SAMPLE ? `#${path.slice(1) || "show"}` : path);
-export const pathNow = () => (SAMPLE ? `/${location.hash.slice(1) || "judge"}` : location.pathname);
+export const pathNow = () => (SAMPLE ? `/${location.hash.slice(1) || "case"}` : location.pathname);
 
 const TABS = [["/", "The show"], ["/judge", "Judge"], ["/case", "Case file"]];
 

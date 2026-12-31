@@ -29,9 +29,9 @@ export function CasePage() {
   return (
     <main className="case">
       <p className="connections">
-        <span>Website <b className={data.show_is_healthy ? "" : "alarm"}>{data.show_is_healthy ? "healthy" : "new wishes are not being saved"}</b></span>
-        <span>Nebius <b>{data.connected.nebius ? "key added" : data.connected.mock ? "mock answers, not real AI" : "not connected"}</b></span>
-        <span>Tavily <b>{data.connected.tavily ? "key added" : "not connected"}</b></span>
+        <span>Website <b className={data.show_is_healthy ? "" : "alarm"}>{data.show_is_healthy ? "healthy" : "broken"}</b></span>
+        <span>Nebius <b>{data.connected.nebius ? "key added" : data.connected.mock ? "mock answers" : "not connected"}</b></span>
+        <span>Tavily <b>{data.connected.tavily ? "key added" : "off"}</b></span>
       </p>
       {error && <p role="alert" className="alert">{error}</p>}
       {shown ? (

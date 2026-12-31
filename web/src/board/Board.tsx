@@ -9,9 +9,9 @@ const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** Plays the case on the board, one beat at a time, and keeps up with it while it runs. */
 export function useStory(c: Case, all: Detective) {
   const story = useMemo(() => tell(c, all), [c, all]);
-  // An old case is shown finished. A case that is still open is played from the start.
+  // A case from more than a minute ago is shown finished. A new one is played from the start.
   const [done, setDone] = useState<Set<string>>(() =>
-    new Set(calm() || c.state === "resolved" || c.state === "closed" ? story.beats.map((b) => b.id) : []));
+    new Set(calm() || c.state === "resolved" || c.state === "closed" || Date.now() - Date.parse(c.opened_at) > 60_000 ? story.beats.map((b) => b.id) : []));
   const [lead, setLead] = useState<Beat>();
   const next = story.beats.find((b) => !done.has(b.id));
   const now = [...story.beats].reverse().find((b) => done.has(b.id));
@@ -36,7 +36,7 @@ export function useStory(c: Case, all: Detective) {
 type Spot = { x: number; y: number };
 
 /** Room for the menu, which hangs over the top of the wall. */
-const MENU = 78;
+const menu = () => (innerWidth < 701 ? 8 : 4.2) * parseFloat(getComputedStyle(document.documentElement).fontSize);
 
 export function Board({ c, all, story, done, focus, jump }: {
   c: Case; all: Detective; story: Story; done: Set<string>; focus?: { id: string; focus: string[] };
@@ -45,7 +45,7 @@ export function Board({ c, all, story, done, focus, jump }: {
   const view = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
   const lamp = useRef<HTMLDivElement>(null);
-  const camera = useRef({ x: WORLD.w / 2, y: WORLD.h / 2, z: 0, tx: WORLD.w / 2, ty: WORLD.h / 2, tz: 0, mx: 0, my: 0, shake: 0 });
+  const camera = useRef({ x: WORLD.w / 2, y: WORLD.h / 2, z: 0, tx: WORLD.w / 2, ty: WORLD.h / 2, tz: 0, mx: 0, my: 0, shake: 0, menu: 0 });
   const [moved, setMoved] = useState<Record<string, Spot>>({});
   const [front, setFront] = useState<string>();
   const [aim, setAim] = useState<string[] | null>(null); // where the person pointed the camera
@@ -68,8 +68,9 @@ export function Board({ c, all, story, done, focus, jump }: {
   useEffect(() => {
     const point = () => {
       if (!view.current) return; // A new case has just replaced this board.
-      const w = view.current.clientWidth, h = view.current.clientHeight - MENU;
       const cam = camera.current;
+      cam.menu = menu();
+      const w = view.current.clientWidth, h = view.current.clientHeight - cam.menu;
       const cover = Math.max(w / WORLD.w, h / WORLD.h);
       const wide = w < 700 ? Math.max(0.3, h / WORLD.h) : Math.min(w / WORLD.w, h / WORLD.h);
       const list = target ? story.papers.filter((p) => target.split("|").includes(p.id)) : [];
@@ -78,6 +79,8 @@ export function Board({ c, all, story, done, focus, jump }: {
         const left = Math.min(...spots.map((s) => s.x - s.w / 2)), right = Math.max(...spots.map((s) => s.x + s.w / 2));
         const top = Math.min(...spots.map((s) => s.y)), bottom = Math.max(...spots.map((s) => s.y + s.h));
         cam.tz = Math.max(wide, Math.min(cover * 1.6, (w * 0.7) / (right - left), (h * 0.84) / (bottom - top)));
+        // While the story plays, the whole wall stays in view and the camera only leans in. A click goes close.
+        if (!aim && w >= 700) cam.tz = Math.min(cam.tz, wide * 1.12);
         cam.tx = (left + right) / 2;
         cam.ty = (top + bottom) / 2;
       } else {
@@ -90,7 +93,7 @@ export function Board({ c, all, story, done, focus, jump }: {
     const watcher = new ResizeObserver(point);
     watcher.observe(view.current!);
     return () => watcher.disconnect();
-  }, [target]);
+  }, [target, !!aim]);
 
   useEffect(() => {
     let handle = 0, before = performance.now();
@@ -101,7 +104,7 @@ export function Board({ c, all, story, done, focus, jump }: {
       const dt = Math.min(0.2, (t - before) / 1000);
       before = t;
       const cam = camera.current;
-      const w = view.current.clientWidth, h = view.current.clientHeight + MENU;
+      const w = view.current.clientWidth, h = view.current.clientHeight + cam.menu;
       const ease = still ? 1 : 1 - Math.exp(-dt * 3.8);
       cam.x += (cam.tx - cam.x) * ease;
       cam.y += (cam.ty - cam.y) * ease;
@@ -153,7 +156,7 @@ export function Board({ c, all, story, done, focus, jump }: {
       setMoved((m) => ({ ...m, [id]: { x: (m[id]?.x ?? 0) + dx, y: (m[id]?.y ?? 0) + dy } }));
     } else {
       cam.tx -= dx; cam.ty -= dy;
-      hold(cam, box.width, box.height - MENU);
+      hold(cam, box.width, box.height - cam.menu);
     }
   };
   const drop = () => {
@@ -161,9 +164,6 @@ export function Board({ c, all, story, done, focus, jump }: {
     drag.current = null;
     if (d?.id && d.far < 8) setAim((a) => (a?.[0] === d.id ? [] : [d.id!]));
   };
-
-  // Pointing at a clipping brings out everything it is tied to.
-  const related = new Set(threads.filter((t) => t.from === hover || t.to === hover).flatMap((t) => [t.from, t.to]));
 
   return (
     <div className="board" ref={view} onPointerDown={press()} onPointerMove={move} onPointerLeave={() => setHover(undefined)} onPointerUp={drop} onPointerCancel={() => { drag.current = null; }}>
@@ -174,7 +174,7 @@ export function Board({ c, all, story, done, focus, jump }: {
           return (
             <article
               key={p.id} data-id={p.id} tabIndex={0} aria-label={nameOf(p)}
-              className={`paper ${p.kind} ${stateOf(p, c, done)} ${related.size > 1 && !related.has(p.id) ? "aside" : ""}`}
+              className={`paper ${p.kind} ${stateOf(p, c, done)}`}
               style={{ left: at.x - p.w / 2, top: at.y - 34, width: p.w, height: p.h, zIndex: p.id === hover ? 4 : p.id === front ? 3 : 1, "--tilt": `${p.tilt}deg` } as CSSProperties}
               onPointerDown={press(p.id)}
               onKeyDown={(e) => { if (e.key === "Enter") setAim((a) => (a?.[0] === p.id ? [] : [p.id])); }}
@@ -188,7 +188,7 @@ export function Board({ c, all, story, done, focus, jump }: {
             const [from, to] = [t.from, t.to].map((id) => { const p = papers.find((x) => x.id === id)!; return { ...place(p), w: p.w, h: p.h }; });
             const { line, head } = arrow(from, to, t.id.length);
             return (
-              <g key={t.id} className={`${t.dull ? "dull" : ""} ${hover && (t.from === hover || t.to === hover) ? "lit" : related.size > 1 ? "aside" : ""} ${t.cut && done.has(t.cut) ? "cut" : ""}`}>
+              <g key={t.id} className={`${t.dull ? "dull" : ""} ${hover && (t.from === hover || t.to === hover) ? "lit" : ""} ${t.cut && done.has(t.cut) ? "cut" : ""}`}>
                 <path pathLength="1" d={line} /><path pathLength="1" className="head" d={head} />
               </g>
             );
