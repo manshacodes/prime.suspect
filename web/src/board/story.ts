@@ -23,8 +23,8 @@ export type Story = { papers: Paper[]; threads: Thread[]; beats: Beat[] };
 
 // Every check has its own place, so a paper never jumps when more arrive.
 const PLACES: Record<string, [number, number]> = {
-  send_path: [270, 1130], redis_memory: [690, 1115], wish_queue: [1105, 1140], queue_routing: [1520, 1115],
-  worker_alive: [1935, 1138], database: [2350, 1112], show_clock: [2755, 1132],
+  send_path: [262, 1128], redis_memory: [622, 1086], wish_queue: [980, 1142], front_of_queue: [1335, 1108],
+  queue_routing: [1690, 1140], worker_alive: [2045, 1100], database: [2395, 1084], show_clock: [2742, 1130],
 };
 const checkOf = (fact: string) => fact.split(".")[0];
 
@@ -33,7 +33,7 @@ export function tell(c: Case, all: Detective): Story {
   const threads: Thread[] = [];
   const beats: Beat[] = [];
   const beat = (id: string, focus: string[], text: string, ms = 850) => beats.push({ id, focus, text, ms });
-  const tilt = (n: number) => [-2.2, 1.6, -0.9, 2.4, -1.5, 0.8, 1.9][n % 7];
+  const tilt = (n: number) => [-3.6, 2.1, -1.2, 4.2, -2.4, 1.1, 3.1][n % 7];
 
   papers.push({ id: "incident", kind: "incident", x: 1500, y: 85, w: 640, h: 300, tilt: -0.8 });
   beat("incident", ["incident"], `${c.symptom}.`, 1500);
@@ -47,8 +47,8 @@ export function tell(c: Case, all: Detective): Story {
     if (name === "app_logs") papers.push({ id: name, kind: "logs", result, x: 330, y: 560, w: 520, h: 460, tilt: 1.3 });
     else if (name === "recent_releases") papers.push({ id: name, kind: "memo", result, x: 2690, y: 575, w: 460, h: 430, tilt: -1.7 });
     else {
-      const [x, y] = PLACES[name] ?? [1500, 1130];
-      papers.push({ id: name, kind: "fact", result, x, y, w: 385, h: 385, tilt: tilt(name.length) });
+      const [x, y] = PLACES[name] ?? [1335, 1130];
+      papers.push({ id: name, kind: "fact", result, x, y, w: 345, h: 385, tilt: tilt(name.length) });
     }
     beat(name, wide ? [] : [name], `${result.about}${result.ok ? "." : ". That clue is missing."}`, 750);
   };
@@ -69,15 +69,16 @@ export function tell(c: Case, all: Detective): Story {
   order.filter((n) => !settling.has(n)).forEach((n) => pinCheck(n, true));
   if (c.search) {
     papers.push({ id: "news", kind: "news", x: 2500, y: 85, w: 620, h: 390, tilt: 2.1 });
-    if (pinned.has("app_logs")) threads.push({ id: "t-news", from: "incident", to: "news", dull: true, after: "news" });
     beat("news", ["news"], c.search.problem ?? "Tavily searched the web for the public error.", 1100);
   }
 
   // 3. Suspects go up, and real facts clear them.
-  const gap = c.suspects.length > 3 ? 455 : 530;
+  // Up to three get big photos. Four or five are smaller, so they still fit between the log and the release.
+  const many = c.suspects.length > 3;
+  const gap = many ? 1840 / c.suspects.length : 530;
   c.suspects.forEach((s, i) => {
     const id = `s:${s.name}`;
-    papers.push({ id, kind: "photo", name: s.name, suspect: s, x: 1500 + (i - (c.suspects.length - 1) / 2) * gap, y: 475, w: 385, h: 535, tilt: tilt(i + 1) });
+    papers.push({ id, kind: "photo", name: s.name, suspect: s, x: 1500 + (i - (c.suspects.length - 1) / 2) * gap, y: 462 + (i % 2) * 26, w: many ? 330 : 385, h: many ? 459 : 535, tilt: tilt(i + 1) });
     threads.push({ id: `t-${id}`, from: "incident", to: id, low: true, after: id, cut: s.status === "cleared" ? `${id}:settled` : undefined });
     beat(id, c.suspects.map((x) => `s:${x.name}`), `Suspect ${i + 1}: ${s.name}.`, 600);
   });
@@ -108,9 +109,8 @@ export function tell(c: Case, all: Detective): Story {
   // 5. The verdict.
   const prime = c.suspects.find((s) => s.status === "prime");
   if (c.sceptic && prime) {
-    const at = papers.find((p) => p.id === `s:${prime.name}`)!;
-    papers.push({ id: "sticky", kind: "sticky", text: c.sceptic.strongest_objection, x: at.x + 262, y: 600, w: 270, h: 270, tilt: 5 });
-    beat("sticky", [at.id, "sticky"], c.sceptic.holds ? "The sceptic tried to break the theory and could not." : "The sceptic objects.", 1200);
+    papers.push({ id: "sticky", kind: "sticky", text: c.sceptic.strongest_objection, x: 2010, y: 120, w: 290, h: 290, tilt: 4 });
+    beat("sticky", [`s:${prime.name}`, "sticky"], c.sceptic.holds ? "The sceptic tried to break the theory and could not." : "The sceptic objects.", 1200);
   }
   const answer = prime ? `s:${prime.name}` : "answer";
   if (c.verdict && !prime) {

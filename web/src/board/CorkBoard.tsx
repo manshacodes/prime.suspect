@@ -199,12 +199,12 @@ export function CorkBoard({ c, all, story, done, focus }: {
             </g>
           ))}
         </svg>
-        {papers.filter((p) => p.kind !== "sticky").map((p) => {
+        {papers.filter((p) => p.kind !== "sticky" && p.kind !== "news").map((p) => {
           const at = place(p);
           const low = threads.some((t) => t.low && t.from === p.id);
           const a = (p.tilt * Math.PI) / 180;
           return [
-            <img key={p.id} className="tack" src={pin} alt="" draggable={false} style={{ left: at.x, top: at.y }} />,
+            <img key={p.id} className={`tack ${threads.some((t) => t.to === p.id || (t.from === p.id && !t.low)) ? "" : TACKS[p.id.length % TACKS.length]}`} src={pin} alt="" draggable={false} style={{ left: at.x, top: at.y }} />,
             low && <img key={`${p.id}-low`} className="tack" src={pin} alt="" draggable={false} style={{ left: at.x - Math.sin(a) * (p.h - 58), top: at.y + Math.cos(a) * (p.h - 58) }} />,
           ];
         })}
@@ -214,6 +214,9 @@ export function CorkBoard({ c, all, story, done, focus }: {
     </div>
   );
 }
+
+/** Red pins hold string. The others came out of whatever box was open. */
+const TACKS = ["steel", "blue", "", "yellow"];
 
 /** Keeps the camera on the board. */
 function hold(cam: { tx: number; ty: number; tz: number }, w: number, h: number) {

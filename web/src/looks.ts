@@ -2,16 +2,18 @@
 import type { Case } from "./api";
 import clock from "./art/clock.webp";
 import database from "./art/database.webp";
+import letter from "./art/letter.webp";
 import memory from "./art/memory.webp";
 import unknown from "./art/unknown.webp";
 import web from "./art/web.webp";
 import worker from "./art/worker.webp";
 
-export const ART = { clock, database, memory, unknown, web, worker };
+export const ART = { clock, database, letter, memory, unknown, web, worker };
 
 /** Finds the picture for a suspect from the words in its name. The first match wins. */
 export function pictureOf(name: string): string {
   const words: [RegExp, string][] = [
+    [/stuck|broken wish|unreadable/i, letter],
     [/queue|worker|consumer/i, worker],
     [/database|postgres|connection/i, database],
     [/memory|redis|cache/i, memory],

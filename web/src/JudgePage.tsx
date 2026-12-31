@@ -6,9 +6,11 @@ import { ART } from "./looks";
 import "./wall.css";
 
 const FAULTS = [
-  { id: "redis_full", label: "Fill up Redis memory", picture: ART.memory, found: /memory/ },
-  { id: "wrong_queue", label: "Send the worker to the wrong queue", picture: ART.worker, found: /queue/ },
-  { id: "surprise", label: "Surprise everyone, even me", picture: ART.unknown, found: /^$/ },
+  { id: "redis_full", label: "Fill up Redis memory", picture: ART.memory },
+  { id: "wrong_queue", label: "Send the worker to the wrong queue", picture: ART.worker },
+  { id: "db_connections", label: "Use up the database connections", picture: ART.database },
+  { id: "stuck_wish", label: "Jam the queue with a broken wish", picture: ART.letter },
+  { id: "surprise", label: "Surprise everyone, even me", picture: ART.unknown },
 ];
 
 export function JudgePage() {
@@ -59,7 +61,7 @@ export function JudgePage() {
         {/* While the envelope is sealed the photos lie face down, so nobody can read the choice off the screen. */}
         <ul className={`prints ${secret ? "down" : ""}`}>
           {FAULTS.map((f) => (
-            <li key={f.id} className={data.revealed && f.found.test(data.revealed.label) ? "guilty" : ""}>
+            <li key={f.id} className={data.revealed?.fault === f.id ? "guilty" : ""}>
               <img className="pin" src={pin} alt="" />
               <button disabled={locked} onClick={() => breakIt(f.id)}>
                 <span className="front">

@@ -5,6 +5,7 @@ import { CorkBoard, useStory } from "./board/CorkBoard";
 import "./board/board.css";
 import { factNow, plain, yes } from "./facts";
 import { headlineOf } from "./looks";
+import { Terminal } from "./board/Terminal";
 
 const STATE: Record<Case["state"], string> = {
   investigating: "Investigating",
@@ -108,6 +109,7 @@ function CaseFile({ c, all, busy, act }: {
               {c.diagnosis_seconds !== null && `, ${c.diagnosis_seconds < 1 ? "less than a second" : `${c.diagnosis_seconds} seconds`} to work out`}
             </small>
           </div>
+          <Terminal c={c} story={story} done={done} playing={playing} />
           <div>
             {verdict && (
               <>

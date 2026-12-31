@@ -62,7 +62,7 @@ export type Judge = {
   broken: boolean;
   clues_hidden: boolean;
   seal: string | null;
-  revealed: { label: string; fake_clue: string | null; text: string } | null;
+  revealed: { fault?: string; label: string; fake_clue: string | null; text: string } | null;
 };
 export type Show = {
   midnight_at: string;

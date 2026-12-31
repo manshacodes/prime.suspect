@@ -46,7 +46,7 @@ export function PaperFace({ p, c, all, done }: { p: Paper; c: Case; all: Detecti
           <svg className="marker" viewBox="0 0 400 540" aria-hidden>
             <path className="cross" pathLength="1" d="M52 62C140 170 250 300 352 432" />
             <path className="cross two" pathLength="1" d="M345 58C262 160 150 300 60 438" />
-            <path className="ring" pathLength="1" d="M212 22C70 14 14 130 18 262C22 410 110 474 214 466C340 456 392 350 384 220C376 92 300 20 176 34C150 38 120 50 96 74" />
+            <path className="ring" pathLength="1" d="M236 14C92 -8 2 96 10 250C16 404 96 452 206 446C338 440 402 330 386 196C370 66 262 -6 128 34C70 54 34 98 22 160" />
           </svg>
         </>
       );
@@ -89,7 +89,7 @@ export function PaperFace({ p, c, all, done }: { p: Paper; c: Case; all: Detecti
       return (
         <>
           <small>{Object.entries(p.result.readings).slice(0, 2).map(([k, v]) => `${k.replaceAll("_", " ")}: ${v}`).join("\n")}</small>
-          {p.result.ok && main ? <><h3>{plain(all, main)}</h3><strong>{yes(factNow(c, main))}</strong></> : <><h3 className="long">{p.result.about}</h3><strong className="none">Clue missing</strong></>}
+          {p.result.ok && main ? <><h3>{plain(all, main)}</h3><Scrawl yes={factNow(c, main)} seed={p.id.length} /></> : <><h3 className="long">{p.result.about}</h3><strong className="none">Clue missing</strong></>}
         </>
       );
     }
@@ -107,6 +107,21 @@ export function PaperFace({ p, c, all, done }: { p: Paper; c: Case; all: Detecti
     case "sticky":
       return <p>{p.text}</p>;
   }
+}
+
+/** YES or NO as someone would write it with a marker, never twice the same way. */
+function Scrawl({ yes, seed }: { yes: boolean | null; seed: number }) {
+  if (yes === null) return <strong className="none">?</strong>;
+  const ways = yes
+    ? ["M8 12C16 30 22 40 32 48M62 6C52 28 38 62 24 96M86 18C82 46 80 66 82 90M84 18C98 14 110 14 124 12M82 50C96 48 104 48 114 46M82 90C98 90 112 86 126 82M184 20C168 6 148 18 150 34C154 54 184 50 184 74C184 94 156 98 144 80",
+       "M6 20C14 34 24 44 36 46M58 10C54 40 44 70 20 92M118 14C98 14 88 22 90 34C94 48 104 48 112 48C92 50 84 62 88 78C94 92 112 88 128 78M190 14C166 10 150 24 158 40C166 54 192 56 186 78C180 96 156 92 142 84"]
+    : ["M12 92C12 64 14 40 18 12C32 40 48 66 64 88C64 62 66 38 72 8M136 16C104 14 94 48 100 72C108 98 144 96 152 64C158 36 146 14 122 18",
+       "M10 88C16 62 18 36 16 14C30 44 46 70 58 92C62 64 64 36 62 10M126 22C98 26 88 60 100 78C116 96 146 84 148 52C150 28 134 14 112 24"];
+  return (
+    <svg className="scrawl" viewBox="0 0 200 104" role="img" aria-label={yes ? "Yes" : "No"} style={{ rotate: `${(seed * 5) % 13 - 8}deg` }}>
+      <path d={ways[seed % 2]} /><path className="twice" d={ways[seed % 2]} />
+    </svg>
+  );
 }
 
 function Stamp({ text }: { text: string }) {

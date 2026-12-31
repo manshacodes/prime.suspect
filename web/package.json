@@ -8,9 +8,11 @@
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.2",
+    "@fontsource/courier-prime": "^6.0.1",
     "@fontsource/covered-by-your-grace": "^6.0.0",
+    "@fontsource/homemade-apple": "^6.0.0",
     "@fontsource/ibm-plex-mono": "^6.0.2",
-    "@fontsource/special-elite": "^6.0.0",
+    "@fontsource/reenie-beanie": "^6.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
