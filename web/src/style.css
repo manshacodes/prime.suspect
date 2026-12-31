@@ -13,7 +13,7 @@
   font: 1rem/1.5 var(--typed);
 }
 /* The detective screens are laid out as one picture of 90 by 56 rem, which grows and shrinks with the window. */
-@media (min-width: 701px) { html:has(.case, .judge) { font-size: clamp(11.5px, min(1.111vw, 1.778svh), 24px); } }
+@media (min-width: 701px) { html:has(.case, .judge, .show, .room) { font-size: clamp(11.5px, min(1.111vw, 1.778svh), 24px); } }
 @media (min-width: 701px) and (max-width: 1000px) { html:has(.case) { font-size: 13px; } }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); }
@@ -46,24 +46,22 @@ form { display: grid; gap: 1rem; }
 fieldset { border: 0; padding: 0; margin: 0; }
 legend { font-weight: 600; padding: 0; }
 :focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
-.black :focus-visible, .wish :focus-visible, nav :focus-visible { outline-color: var(--paper); }
+nav :focus-visible { outline-color: var(--paper); }
 
 /* Top bar */
 nav { display: flex; align-items: center; gap: 0.3rem 0.9rem; padding: 0.5rem var(--edge); background: #0e0d0c; color: var(--paper); }
-nav:has(~ .case), nav:has(~ .judge), nav:has(~ .undecided) { position: absolute; inset: 0 0 auto; z-index: 10; background: none; pointer-events: none; }
+nav:has(~ .case), nav:has(~ .judge), nav:has(~ .room) { position: absolute; inset: 0 0 auto; z-index: 10; background: none; pointer-events: none; }
 nav a { text-decoration: none; color: #1f1a1c; pointer-events: auto; }
 .title { display: block; margin: -1.1rem auto -0.4rem -0.8rem; padding: 1.5rem 2rem 0.85rem 1.5rem; background: url(./art/sheet5.webp) center / 100% 100%; filter: drop-shadow(3px 6px 6px #0007); rotate: -0.8deg; transform-origin: 0 0; transition: rotate 0.35s cubic-bezier(0.3, 2.2, 0.5, 1); }
 .title strong { display: block; font: 1.75rem/1 Anton, sans-serif; text-transform: uppercase; }
 .title span { display: block; font: 700 0.86rem/1.25 Tinos, serif; } .title span b { color: var(--red); }
 .title:hover { rotate: 0.9deg; }
 .scrap { position: relative; padding: 0.95rem 1.35rem 0.85rem; background: url(./art/sheet2.webp) center / 100% 100%; filter: drop-shadow(3px 6px 5px #0008); font: 1.18rem/1 Anton, sans-serif; text-transform: uppercase; rotate: var(--lean); transform-origin: 50% 0; transition: rotate 0.35s cubic-bezier(0.3, 2.4, 0.5, 1), translate 0.25s; }
-.scrap:nth-of-type(2) { --lean: -2.4deg; } .scrap:nth-of-type(3) { --lean: 1.8deg; } .scrap:nth-of-type(4) { --lean: -1.2deg; }
+.scrap:nth-of-type(2) { --lean: -2.4deg; } .scrap:nth-of-type(3) { --lean: 1.8deg; } .scrap:nth-of-type(4) { --lean: -1.2deg; } .scrap:nth-of-type(5) { --lean: 2.1deg; }
 .scrap:hover, .scrap:focus-visible { rotate: calc(var(--lean) * -2.4); translate: 0 0.35rem; color: var(--red); }
 .scrap svg { position: absolute; inset: 8% 4%; width: 92%; height: 84%; overflow: visible; pointer-events: none; }
 .scrap path { fill: none; stroke: var(--red); stroke-width: 4; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset 0.35s, opacity 0.1s; }
 .scrap:hover path, .scrap[aria-current] path { stroke-dashoffset: 0; opacity: 1; }
-.snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; }
-nav .snow-switch { pointer-events: auto; border: 0; padding: 0.2rem 0; font-weight: 400; font-size: 0.85rem; line-height: 1.2; color: #b5ac9d; background: none; }
 
 /* Headlines */
 .lines { text-transform: uppercase; letter-spacing: -0.035em; line-height: 0.86; font-size: 4rem; margin-bottom: 1.5rem; }
@@ -100,5 +98,3 @@ code { display: block; margin-bottom: 1rem; }
   .scrap { font-size: 1.05rem; padding: 0.75rem 0.95rem 0.65rem; }
 }
 
-.undecided { min-height: 100svh; display: grid; place-content: center; text-align: center; background: #0e0d0c; color: var(--paper); }
-.undecided > h1 { font: clamp(2.4rem, 6vw, 5rem)/1 Anton, sans-serif; text-transform: uppercase; margin: 0; padding: 0 !important; } .undecided > p { padding: 1rem 0 !important; font: 1.15rem Tinos, serif; }

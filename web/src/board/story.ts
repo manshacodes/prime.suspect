@@ -23,7 +23,7 @@ export type Story = { papers: Paper[]; threads: Thread[]; beats: Beat[] };
 
 // Every check has its own place, so a paper never jumps when more arrive.
 const PLACES: Record<string, [number, number]> = {
-  send_path: [285, 1105], redis_memory: [640, 1138], wish_queue: [985, 1108], front_of_queue: [1330, 1140],
+  send_path: [285, 1105], redis_memory: [640, 1138], call_queue: [985, 1108], front_of_queue: [1330, 1140],
   queue_routing: [1690, 1112], worker_alive: [2040, 1142], database: [2385, 1106], show_clock: [2730, 1136],
 };
 const checkOf = (fact: string) => fact.split(".")[0];
@@ -121,6 +121,6 @@ export function tell(c: Case, all: Detective): Story {
   if (c.verdict) beat("verdict", [answer], `${c.verdict.cause}.`, 3400);
   if (c.verdict) beat("whole", [], `${c.verdict.cause}.`, 600);
   if (c.state === "not_sure" || c.state === "needs_person") beat("unsure", [], all.connected.nebius || all.connected.mock ? "Not enough proof to name anyone." : "A person has to decide.", 900);
-  if (c.state === "resolved") beat("solved", [], "A new wish got through. Case solved.", 900);
+  if (c.state === "resolved") beat("solved", [], "A new call got through. Case solved.", 900);
   return { papers, threads, beats };
 }

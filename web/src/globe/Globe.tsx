@@ -5,7 +5,7 @@ import { axes, earth, project, unit, type Vec, type View } from "./earth";
 export type Line = { id: string; from: string; to: string; state: "calling" | "connected" | "refused"; mine?: boolean };
 type Spark = { x: number; y: number; vx: number; vy: number; life: number; fade: number; colour: string; size: number };
 
-const COLOURS = ["#ffd27a", "#ff6f61", "#ff5fa8", "#7ad7ff", "#b58cff", "#fff2cf"];
+const COLOURS = ["#ffc247", "#ff5a4a", "#ff4b9d", "#4cc9ff", "#a06bff", "#ffe39a"];
 const RED = "#e30613", CREAM = "#efe8d8";
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -32,7 +32,7 @@ export function Globe({ mood, lines, look, midnight, party, alarm, onCity }: {
     const burst = (x: number, y: number, power: number, colour: string, count = 90) => {
       for (let i = 0; i < count; i++) {
         const turn = any(0, 6.283), speed = power * Math.sqrt(any(0.05, 1));
-        bits.push({ x, y, vx: Math.cos(turn) * speed, vy: Math.sin(turn) * speed, life: 1, fade: any(0.5, 1), colour: i % 5 ? colour : "#fff8e6", size: any(0.8, 2.1) });
+        bits.push({ x, y, vx: Math.cos(turn) * speed, vy: Math.sin(turn) * speed, life: 1, fade: any(0.5, 1), colour: i % 9 ? colour : "#fff8e6", size: any(1.2, 2.8) });
       }
       const glow = sparks.createRadialGradient(x, y, 0, x, y, power);
       glow.addColorStop(0, `${colour}66`); glow.addColorStop(1, "transparent");
@@ -70,8 +70,8 @@ export function Globe({ mood, lines, look, midnight, party, alarm, onCity }: {
       const gap = ((lng + pull.current.lng - v.lng + 540) % 360 + 360) % 360 - 180;
       v.lng += gap * ease; v.lat += (lat + pull.current.lat - v.lat) * ease; v.roll += (roll - v.roll) * ease;
       const phone = w < 700;
-      if (watch) { v.r = Math.min(h * 0.4, w * 0.3); v.x = w / 2; v.y = h * 0.53; v.tilt = 0.12; if (phone) { v.r = w * 0.42; v.y = h * 0.36; } }
-      else { v.r = phone ? w * 0.72 : Math.min(w * 0.42, h * 0.74); v.x = w / 2; v.y = phone ? h * 0.66 : h * 0.4 + v.r; v.tilt = 0.62; }
+      if (watch) { v.r = Math.min(h * 0.385, w * 0.24); v.x = w / 2; v.y = h * 0.53; v.tilt = 0.12; if (phone) { v.r = w * 0.42; v.y = h * 0.36; } }
+      else { v.r = phone ? w * 0.72 : Math.min(w * 0.42, h * 0.74); v.x = w / 2; v.y = phone ? h * 0.66 : h * 0.4 + v.r; v.tilt = 0.88; }
       const ax = axes(v);
       paint?.(v, ax, { midnight: s.midnight, watch, time: t, alarm: s.alarm ? 1 : 0, scale });
 
@@ -86,7 +86,7 @@ export function Globe({ mood, lines, look, midnight, party, alarm, onCity }: {
         const age = t - born.get(l.id)!;
         const p = unit(cityOf(l.from).lat, cityOf(l.from).lng), q = unit(cityOf(l.to).lat, cityOf(l.to).lng);
         const wide = Math.acos(Math.max(-1, Math.min(1, p[0] * q[0] + p[1] * q[1] + p[2] * q[2]))) || 0.001;
-        const rise = 0.05 + wide * 0.19;
+        const rise = 0.03 + wide * 0.1;
         const spot = (k: number) => {
           const i = Math.sin((1 - k) * wide) / Math.sin(wide), j = Math.sin(k * wide) / Math.sin(wide);
           return project([p[0] * i + q[0] * j, p[1] * i + q[1] * j, p[2] * i + q[2] * j], 1 + Math.sin(k * Math.PI) * rise, v, ax);
@@ -139,13 +139,13 @@ export function Globe({ mood, lines, look, midnight, party, alarm, onCity }: {
       // Fireworks behind the horizon, more of them after midnight.
       if (!watch && !still) {
         sparks.globalCompositeOperation = "destination-out";
-        sparks.fillStyle = `rgb(0 0 0 / ${1 - 0.045 ** dt})`; sparks.fillRect(0, 0, w, h);
+        sparks.fillStyle = `rgb(0 0 0 / ${1 - 0.09 ** dt})`; sparks.fillRect(0, 0, w, h);
         sparks.globalCompositeOperation = "lighter";
         wait -= dt;
         if (wait < 0) {
-          wait = s.party ? any(0.12, 0.4) : any(0.7, 1.7);
-          const side = Math.random() < 0.5 ? any(0.04, 0.3) : any(0.7, 0.96);
-          burst((s.party ? any(0.05, 0.95) : side) * w, any(0.1, 0.46) * h, any(0.16, 0.34) * h, COLOURS[Math.floor(any(0, COLOURS.length))], 120);
+          wait = s.party ? any(0.12, 0.4) : any(0.3, 0.85);
+          const side = Math.random() < 0.5 ? any(0.03, 0.27) : any(0.73, 0.97);
+          burst((s.party ? any(0.05, 0.95) : side) * w, any(0.14, 0.5) * h, any(0.2, 0.42) * h, COLOURS[Math.floor(any(0, COLOURS.length))], 120);
         }
         for (const p of bits) {
           const [ox, oy] = [p.x, p.y];

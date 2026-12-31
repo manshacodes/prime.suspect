@@ -3,18 +3,14 @@ import { CasePage } from "./CasePage";
 import { useEffect, useState } from "react";
 import { JudgePage } from "./JudgePage";
 import { Masthead, pathNow, SAMPLE } from "./Masthead";
+import { RoomPage } from "./RoomPage";
 import { ShowPage } from "./ShowPage";
 import "@fontsource-variable/archivo/wdth.css";
 import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/600.css";
 import "./style.css";
 
-/** The public website is still being decided, so the sample version says so. */
-const Undecided = () => (
-  <main className="undecided"><h1>The public website goes here.</h1><p>Its idea is still being chosen. This is the page that the judge breaks and Prime Suspect repairs.</p></main>
-);
-
-const pages = { "/": SAMPLE ? Undecided : ShowPage, "/judge": JudgePage, "/case": CasePage };
+const pages = { "/": ShowPage, "/room": RoomPage, "/judge": JudgePage, "/case": CasePage };
 
 function App() {
   const [path, setPath] = useState(pathNow);

@@ -13,7 +13,7 @@ export const ART = { clock, database, letter, memory, unknown, web, worker };
 /** Finds the picture for a suspect from the words in its name. The first match wins. */
 export function pictureOf(name: string): string {
   const words: [RegExp, string][] = [
-    [/stuck|broken wish|unreadable/i, letter],
+    [/stuck|broken call|unreadable/i, letter],
     [/queue|worker|consumer/i, worker],
     [/database|postgres|connection/i, database],
     [/memory|redis|cache/i, memory],
@@ -26,7 +26,7 @@ export function pictureOf(name: string): string {
 /** The headline of a case. */
 export function headlineOf(c: Case): string {
   switch (c.state) {
-    case "investigating": return "Who stopped the wishes?";
+    case "investigating": return "Who cut the lines?";
     case "awaiting_approval":
       if (c.route === "saved") return "We know this one.";
       if (c.saved_tried.length) return "Same crime. New culprit.";

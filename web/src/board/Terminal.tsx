@@ -17,16 +17,16 @@ export function Terminal({ c, story, done, playing }: { c: Case; story: Story; d
     const tried = c.saved_tried.find((t) => `file${t.id}` === id);
     if (tried) return step
       ? [{ command: `compare saved_check_${tried.id}`, output: tried.matched ? "MATCH" : "REFUSED", bad: !tried.matched }]
-      : [{ command: `load saved_check_${tried.id}`, output: "0 AI calls" }];
+      : [{ command: `load saved_check_${tried.id}`, output: "AI not needed" }];
     const suspect = c.suspects.find((s) => `s:${s.name}` === id);
     if (suspect && step) return [{ command: `${suspect.status === "prime" ? "accuse" : "clear"} "${suspect.name}"`, output: suspect.settled_by.join(" "), bad: suspect.status === "prime" }];
     if (step === "false") return [{ command: "verify log_claim", output: "FALSE", bad: true }];
-    if (id === "incident") return [{ command: `open case_${String(c.id).padStart(2, "0")}`, output: "wishes not saved", bad: true }];
+    if (id === "incident") return [{ command: `open case_${String(c.id).padStart(2, "0")}`, output: "calls not connecting", bad: true }];
     if (id === "news") return [{ command: "tavily search", output: c.search?.problem ? "not available" : `${c.search?.results.length} results`, bad: !!c.search?.problem }];
     if (id === "sticky") return [{ command: "ask sceptic", output: c.sceptic?.holds ? "theory holds" : "objects", bad: !c.sceptic?.holds }];
     if (id === "verdict") return [{ command: "verdict", output: c.verdict!.proof.join(" ") }];
     if (id === "unsure") return [{ command: "verdict", output: "not enough proof", bad: true }];
-    if (id === "solved") return [{ command: "send test_wish", output: "SAVED" }];
+    if (id === "solved") return [{ command: "send test_call", output: "CONNECTED" }];
     return [];
   });
   return (

@@ -1,6 +1,6 @@
 /* Stands in for the real services in the sample version. It is never part of the real app.
    Each case was recorded from a test run with mock AI answers; only the waiting is acted. */
-import type { Case, Clue, CheckResult, Detective, Judge, SavedCheck } from "../api";
+import type { Call, Case, Clue, CheckResult, Detective, Judge, Live, SavedCheck, Show, TestCall } from "../api";
 import recorded from "./recorded.json";
 
 type Fault = keyof typeof recorded.solved;
@@ -105,7 +105,7 @@ async function act(path: string, body: Record<string, unknown>): Promise<string 
   }
 }
 
-/** The first thing to see: a second case that looks like the first, solved and waiting for a yes. */
+/** The first thing to see: everything works, and two solved cases are on the wall. */
 async function begin() {
   const long = new Date(Date.now() - 5 * 60_000).toISOString();
   broken = { fault: "db_connections" };
@@ -113,24 +113,61 @@ async function begin() {
   Object.assign(cases[0], { state: "resolved", opened_at: long, saved_as: 1 });
   const v = cases[0].verdict!;
   saved = [{ id: 1, cause: v.cause, fix: v.fix, signature: { [v.proof[0]]: true }, from_case: 1, solved_by: "a mock answer, approved by you", uses: 0 }];
-  await act("/api/judge/break", { fault: "stuck_wish", fake_clue: "database" });
-  round++; // the case is put on the wall here, not after a wait
-  cases.unshift({ ...investigate("stuck_wish", "database"), opened_at: long });
+  const second = investigate("stuck_call", "database");
+  cases.unshift({ ...second, opened_at: long, state: "resolved", saved_as: 2 });
+  saved.push({ id: 2, cause: second.verdict!.cause, fix: second.verdict!.fix, signature: { [second.verdict!.proof[0]]: false }, from_case: 2, solved_by: "a mock answer, approved by you", uses: 0 });
+  broken = null;
 }
-await begin();
 
 const detective = (): Detective => ({
-  show_is_healthy: !broken, connected: { nebius: false, tavily: false, mock: true }, max_ai_calls: 5,
+  show_is_healthy: !broken, live: live(), connected: { nebius: false, tavily: false, mock: true }, max_ai_calls: 5,
   cases, saved_checks: saved, fixes: recorded.fixes, facts: recorded.facts,
 });
 
+/* The party page: a few calls that are already up, and the ones made here. */
+const PEOPLE = "Asha Dev Meera Kabir Isha Rohan Zoya Arjun Nina Farah".split(" "), HOME = "Mum Papa Nani Didi Dadi Bhaiya".split(" ");
+const PAIRS = ["delhi london", "mumbai dubai", "bengaluru san-francisco", "kolkata singapore", "tokyo new-york", "paris delhi", "sydney mumbai", "toronto chandigarh", "chennai melbourne", "nairobi mumbai", "seoul paris", "hyderabad chicago"];
+const start = Date.now(), midnight_at = new Date(start + 600_000).toISOString();
+let calls: Call[] = PAIRS.map((p, i) => ({ id: `c${i}`, name: PEOPLE[i % 10], to: HOME[i % 6], from_city: p.split(" ")[0], to_city: p.split(" ")[1], saved_at: new Date(start - i * 9000).toISOString() }));
+let waiting: Call[] = []; // calls that arrived while the line was down
+let brokeAt = 0;
+const show = (): Show => {
+  if (broken) brokeAt ||= Date.now(); else brokeAt = 0;
+  if (!broken) { const through = waiting.filter((c) => Date.now() - Date.parse(c.saved_at) > 1500); waiting = waiting.filter((c) => !through.includes(c)); calls = [...through, ...calls].slice(0, 40); }
+  return { midnight_at, server_time: new Date().toISOString(), banner: "", calls };
+};
+const TEST = "delhi mumbai london new-york tokyo sydney paris dubai singapore toronto".split(" ");
+const testCalls = (): TestCall[] => {
+  const now = Math.floor(Date.now() / 2000);
+  return Array.from({ length: 14 }, (_, i) => {
+    const n = now - i, at = n * 2000, down = !!broken && brokeAt > 0 && at > brokeAt - 1000;
+    return { from_city: TEST[(n * 7) % 10], to_city: TEST[(n * 7 + 1 + (n % 8)) % 10], seconds_ago: i * 2, state: down ? (broken?.fault === "redis_full" ? "refused" : "calling") : i ? "connected" : "calling" };
+  });
+};
+const live = (): Live => {
+  const f = broken?.fault;
+  return {
+    web: { status: f === "redis_full" ? 503 : 202, seconds_ago: 1 }, redis: { used_mb: f === "redis_full" ? 24.1 : 5.3, limit_mb: 24 },
+    queue: { waiting: f && f !== "redis_full" ? Math.floor((Date.now() - (brokeAt || Date.now())) / 2000) + waiting.length : 0 },
+    worker: { seconds_ago: 2 }, database: { used: f === "db_connections" ? 20 : 7, limit: 20 }, test_calls: testCalls(),
+  };
+};
+function dial(body: Record<string, unknown>) {
+  if (broken?.fault === "redis_full") return null;
+  const c = { ...body, id: crypto.randomUUID(), saved_at: new Date().toISOString() } as Call;
+  waiting.push(c);
+  return { id: c.id };
+}
+
+await begin();
 const real = window.fetch.bind(window);
 window.fetch = async (input, init) => {
   const path = String(input);
   if (!path.startsWith("/api/")) return real(input, init);
   if (init?.method === "POST") {
+    if (path === "/api/show/calls") { const got = dial(JSON.parse(String(init.body))); return Response.json(got ?? { detail: "The line is down." }, { status: got ? 202 : 503 }); }
     const refused = await act(path, init.body ? JSON.parse(String(init.body)) : {});
     return Response.json(refused ? { detail: refused } : {}, { status: refused ? 409 : 200 });
   }
-  return Response.json(path === "/api/judge" ? judge : detective());
+  return Response.json(path === "/api/judge" ? judge : path === "/api/show" ? show() : detective());
 };
