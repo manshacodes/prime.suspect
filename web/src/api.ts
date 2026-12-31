@@ -27,7 +27,7 @@ export type Case = {
     | "fixing" | "verifying" | "resolved" | "closed";
   symptom: string;
   route: "saved" | "ai" | "person" | null;
-  timeline: { at: string; kind: string; text: string; role?: string }[];
+  timeline: { at: string; kind: string; text: string; role?: string; check?: string }[];
   results: Record<string, CheckResult>;
   suspects: Suspect[];
   clues?: Clue[];

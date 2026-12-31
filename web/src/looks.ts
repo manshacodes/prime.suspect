@@ -21,19 +21,19 @@ export function pictureOf(name: string): string {
   return words.find(([pattern]) => pattern.test(name))?.[1] ?? unknown;
 }
 
-/** The headline of a case, one string per line. */
-export function headlineOf(c: Case): string[] {
+/** The headline of a case. */
+export function headlineOf(c: Case): string {
   switch (c.state) {
-    case "investigating": return ["Who", "stopped", "the wishes?"];
+    case "investigating": return "Who stopped the wishes?";
     case "awaiting_approval":
-      if (c.route === "saved") return ["We know", "this one."];
-      if (c.saved_tried.length) return ["Same", "crime. New", "culprit."];
-      return ["We have", "a prime", "suspect."];
-    case "not_sure": return ["Not", "sure yet."];
-    case "needs_person": return ["Your", "call."];
-    case "fixing": return ["Fixing", "it."];
-    case "verifying": return ["Did it", "work?"];
-    case "resolved": return ["Case", "solved."];
-    case "closed": return ["Case", "closed."];
+      if (c.route === "saved") return "We know this one.";
+      if (c.saved_tried.length) return "Same crime. New culprit.";
+      return "We have a prime suspect.";
+    case "not_sure": return "Not sure yet.";
+    case "needs_person": return "Your call.";
+    case "fixing": return "Fixing it.";
+    case "verifying": return "Did it work?";
+    case "resolved": return "Case solved.";
+    case "closed": return "Case closed.";
   }
 }

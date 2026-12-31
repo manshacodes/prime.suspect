@@ -8,7 +8,9 @@
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.2",
+    "@fontsource/covered-by-your-grace": "^6.0.0",
     "@fontsource/ibm-plex-mono": "^6.0.2",
+    "@fontsource/special-elite": "^6.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
