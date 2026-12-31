@@ -45,7 +45,7 @@ export class Cord {
       p.x += vx; p.y += vy + GRAVITY * dt * dt;
       if (p.y > 9000) { p.y = 9000; p.py = 9000; }
     }
-    const link = this.cutAt < 0 ? this.link : this.link * 0.42;
+    const link = this.cutAt < 0 ? this.link : Math.min(16, this.link * 0.42);
     for (let round = 0; round < 14; round++) {
       Object.assign(this.points[0], from);
       if (this.cutAt < 0) Object.assign(this.points[last], end);

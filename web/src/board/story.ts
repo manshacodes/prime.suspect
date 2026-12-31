@@ -40,7 +40,7 @@ export function tell(c: Case, all: Detective): Story {
 
   const order = [...new Set(c.timeline.flatMap((t) => (t.kind === "check" && t.check ? [t.check] : [])))].filter((n) => c.results[n]);
   const pinned = new Set<string>();
-  const pinCheck = (name: string) => {
+  const pinCheck = (name: string, wide = false) => {
     const result = c.results[name];
     if (!result || pinned.has(name)) return;
     pinned.add(name);
@@ -50,23 +50,23 @@ export function tell(c: Case, all: Detective): Story {
       const [x, y] = PLACES[name] ?? [1500, 1130];
       papers.push({ id: name, kind: "fact", result, x, y, w: 385, h: 385, tilt: tilt(name.length) });
     }
-    beat(name, [name], `${result.about}${result.ok ? "." : ". That clue is missing."}`, 750);
+    beat(name, wide ? [] : [name], `${result.about}${result.ok ? "." : ". That clue is missing."}`, 750);
   };
 
   // 1. Old answers are tried first, with no AI.
   c.saved_tried.forEach((tried, i) => {
     const id = `file${tried.id}`;
     papers.push({ id, kind: "file", tried, x: 470 + i * 90, y: 90 + i * 70, w: 580, h: 370, tilt: -2 + i * 3 });
-    threads.push({ id: `t-${id}`, from: "incident", to: id, after: id, cut: tried.matched ? undefined : `${id}:stamp` });
+    threads.push({ id: `t-${id}`, from: id, to: "incident", low: true, after: id, cut: tried.matched ? undefined : `${id}:stamp` });
     beat(id, [id, "incident"], `Looks like an old case. Trying saved check ${tried.id}, with no AI.`, 1100);
-    [...new Set(tried.compared.map((f) => checkOf(f.fact)))].forEach(pinCheck);
+    [...new Set(tried.compared.map((f) => checkOf(f.fact)))].forEach((n) => pinCheck(n));
     beat(`${id}:stamp`, [id], tried.matched ? "Every fact matches. No AI needed." : tried.compared.some((f) => f.seen === null)
       ? "A fact could not be checked, so the old fix is refused." : "Same symptom, different cause. The old fix is refused.", 1500);
   });
 
   // 2. First look, then the web.
   const settling = new Set(c.suspects.flatMap((s) => s.settled_by.map(checkOf)));
-  order.filter((n) => !settling.has(n)).forEach(pinCheck);
+  order.filter((n) => !settling.has(n)).forEach((n) => pinCheck(n, true));
   if (c.search) {
     papers.push({ id: "news", kind: "news", x: 2500, y: 85, w: 620, h: 390, tilt: 2.1 });
     if (pinned.has("app_logs")) threads.push({ id: "t-news", from: "incident", to: "news", dull: true, after: "news" });
@@ -103,7 +103,7 @@ export function tell(c: Case, all: Detective): Story {
   });
 
   c.suspects.filter((s) => s.status === "prime").forEach(settle);
-  order.forEach(pinCheck);
+  order.forEach((n) => pinCheck(n, true));
 
   // 5. The verdict.
   const prime = c.suspects.find((s) => s.status === "prime");
