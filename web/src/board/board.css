@@ -55,9 +55,9 @@
 .logs .stamp { right: 6px; bottom: 6px; width: 250px; }
 
 .memo { --sheet: url(../art/sheet4.webp); padding: 50px 48px; }
-.memo h3 { font-size: 84px; line-height: 1; }
+.memo h3 { font-size: 64px; line-height: 1; }
 .memo dl { margin: 0; } .memo dt { font: 500 17px var(--label); text-transform: uppercase; letter-spacing: 0.06em; border-top: 2px solid; padding-top: 4px; }
-.memo dd { margin: 0 0 8px; font: 700 27px/1.05 var(--serif); } .memo s { font-weight: 400; opacity: 0.65; text-decoration-color: var(--red); text-decoration-thickness: 4px; }
+.memo dd { margin: 0 0 8px; font: 700 25px/1.05 var(--serif); } .memo s { font-weight: 400; opacity: 0.65; text-decoration-color: var(--red); text-decoration-thickness: 4px; }
 
 .fact { --sheet: url(../art/sheet4.webp); padding: 44px 40px; }
 .fact .row-line { font-size: 16px; }
