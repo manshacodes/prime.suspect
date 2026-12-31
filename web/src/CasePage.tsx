@@ -6,6 +6,7 @@ import "./board/board.css";
 import { factNow, plain, yes } from "./facts";
 import { headlineOf } from "./looks";
 import { link } from "./Masthead";
+import { turnSheet } from "./turn";
 import { Terminal } from "./board/Terminal";
 
 const STATE: Record<Case["state"], string> = {
@@ -60,7 +61,7 @@ export function CasePage() {
           <ul className="cases">
             {data.cases.map((c) => (
               <li key={c.id}>
-                <button aria-pressed={c.id === shown?.id} onClick={() => { setPicked(c.id === data.cases[0].id ? null : c.id); scrollTo(0, 0); }}>
+                <button aria-pressed={c.id === shown?.id} onClick={() => turnSheet(() => { setPicked(c.id === data.cases[0].id ? null : c.id); scrollTo(0, 0); })}>
                   <b>{String(c.id).padStart(2, "0")}</b> <span>{STATE[c.state]}</span>
                   <small>AI asked {c.ai_calls.length}x{c.ai_calls.some((a) => a.mock) && " (mock)"}</small>
                 </button>

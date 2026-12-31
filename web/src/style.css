@@ -98,3 +98,16 @@ code { display: block; margin-bottom: 1rem; }
   .scrap { font-size: 1.05rem; padding: 0.75rem 0.95rem 0.65rem; }
 }
 
+
+/* The dotted pointer. On paper it prints red over whatever it touches, at the party it tints the lights. */
+.dots { position: fixed; left: 0; top: 0; width: 190px; height: 190px; z-index: 50; pointer-events: none; color: var(--red); mix-blend-mode: multiply; }
+#root:has(.show) .dots { color: #ff3d9a; mix-blend-mode: color; }
+@media print { .dots { display: none; } }
+
+/* Going to another screen: the sheet you were reading slides up, torn along the bottom. */
+::view-transition-group(root) { animation: none; }
+::view-transition-image-pair(root) { isolation: auto; }
+::view-transition-new(root) { animation: under 0.85s cubic-bezier(0.3, 0, 0.2, 1) both; mix-blend-mode: normal; }
+::view-transition-old(root) { z-index: 2; mix-blend-mode: normal; animation: lift 0.85s cubic-bezier(0.6, 0, 0.25, 1) both; transform-origin: 80% 100%; --tear: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='420' height='34' preserveAspectRatio='none' viewBox='0 0 420 34'><path d='M0 0H420V14L404 20 391 17 377 26 360 21 349 24 331 13 316 18 300 30 287 24 269 27 255 17 241 20 222 12 209 21 193 18 181 29 164 25 150 32 133 22 118 25 104 15 87 19 73 11 58 22 41 19 27 28 12 20 0 14Z'/></svg>"); mask: linear-gradient(#000 0 0) top / 100% calc(100% - 33px) no-repeat, var(--tear) bottom / 420px 34px repeat-x; }
+@keyframes lift { 18% { transform: translateY(0) rotate(-0.5deg); } to { transform: translateY(-104%) rotate(-2.2deg); } }
+@keyframes under { from { filter: brightness(0.45); transform: translateY(5%); } }

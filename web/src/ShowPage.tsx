@@ -3,6 +3,7 @@ import { type Call, post, type Show, usePoll } from "./api";
 import { Countdown } from "./Countdown";
 import { CITIES, cityOf } from "./globe/cities";
 import { Globe, type Line } from "./globe/Globe";
+import { ROUTE, whereOn } from "./globe/route";
 import "./show.css";
 
 /** The name of the public website. Change it here. */
@@ -21,6 +22,18 @@ export function ShowPage() {
   const [mine, setMine] = useState<Mine | null>(null);
   const [error, setError] = useState("");
   const trying = useRef(false);
+  // How far down the page we are, from 0 to 1. The globe reads it on every frame.
+  const trip = useRef(0);
+  const [stop, setStop] = useState(-1);
+  useEffect(() => {
+    const scroll = () => {
+      const far = document.documentElement.scrollHeight - innerHeight;
+      trip.current = far > 0 ? scrollY / far : 0;
+      setStop(whereOn(trip.current).stop);
+    };
+    addEventListener("scroll", scroll, { passive: true });
+    return () => removeEventListener("scroll", scroll);
+  }, []);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 200);
@@ -60,6 +73,7 @@ export function ShowPage() {
     setError("");
     const next: Mine = { id: null, name: name.trim(), to: to.trim(), from_city: from, to_city: toCity, since: Date.now() };
     setMine(next);
+    if (stop >= 0) scrollTo({ top: 0, behavior: "smooth" });
     dial(next);
   };
 
@@ -73,8 +87,9 @@ export function ShowPage() {
   );
 
   return (
-    <main className={`show ${left ? "" : "party"}`}>
-      <Globe
+    <main className={`show ${left ? "" : "party"} ${stop >= 0 && !mine ? "away" : ""}`}>
+     <div className="sky">
+      <Globe trip={trip}
         mood="party" lines={lines} look={mine ? [mine.from_city, mine.to_city] : null} party={!left}
         midnight={82.5 + left / 240} // the sun of India's clock: one degree every four minutes
         onCity={(c) => { if (mine) return; (pick === "from" ? setFrom : setToCity)(c.id); setPick(pick === "from" ? "to" : "from"); }}
@@ -106,6 +121,31 @@ export function ShowPage() {
           <small role="status">{error || "Or tap a city on the globe. This is a demo call, so no real phone rings."}</small>
         </form>
       )}
+      <p className="hint" aria-hidden>Scroll to follow midnight around the world</p>
+      {stop >= 0 && !mine && <Stop key={stop} at={stop} left={left} call={(id) => { setToCity(id); scrollTo({ top: 0, behavior: "smooth" }); }} />}
+      {stop >= 0 && !mine && <ol className="stops" aria-hidden>{ROUTE.map((r, i) => <li key={r.id} className={i <= stop ? "past" : ""} />)}</ol>}
+     </div>
     </main>
+  );
+}
+
+/** One city on the way: what its clock says, compared with the clock in India. */
+function Stop({ at, left, call }: { at: number; left: number; call: (id: string) => void }) {
+  const { id, hours } = ROUTE[at];
+  const city = cityOf(id).name;
+  const to = left + (5.5 - hours) * 3600; // seconds until midnight there
+  const day = ((86400 - to) % 86400 + 86400) % 86400;
+  const span = (s: number) => {
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+    return h ? `${h} h ${m} min` : `${m} min ${Math.floor(s % 60)} s`;
+  };
+  return (
+    <section className="stop" aria-live="polite">
+      <p>{to <= 0 ? "Already 2027" : "Still 2026"}</p>
+      <h2>{city}</h2>
+      <time>{String(Math.floor(day / 3600)).padStart(2, "0")}:{String(Math.floor((day % 3600) / 60)).padStart(2, "0")}</time>
+      <p>{to <= 0 ? `The new year got here ${span(-to)} ago.` : `Midnight gets here in ${span(to)}.`}</p>
+      <button type="button" onClick={() => call(id === "delhi" ? "mumbai" : id)}>Call {id === "delhi" ? "someone here" : city}</button>
+    </section>
   );
 }

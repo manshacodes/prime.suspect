@@ -6,13 +6,14 @@
 .globe { touch-action: pan-y; cursor: grab; } .globe:active { cursor: grabbing; } .globe.on-city { cursor: pointer; }
 .near { position: absolute; translate: -50% -2.6rem; pointer-events: none; padding: 0.3rem 0.8rem; border-radius: 2rem; background: #fff; color: #1b1033; font: 600 0.95rem "Outfit Variable", sans-serif; white-space: nowrap; }
 
-.show { position: relative; height: 100svh; min-height: 34rem; overflow: hidden; background: #0a0716; color: #fff; font-family: "Outfit Variable", sans-serif; }
-.show > :not(.globe) { padding: 0; }
+.show { height: 760svh; } .show:has(.dial:not(form)) { height: 100svh; }
+.sky { position: sticky; top: 0; height: 100svh; min-height: 34rem; overflow: hidden; background: #0a0716; color: #fff; font-family: "Outfit Variable", sans-serif; }
+.show { padding: 0 !important; } .sky > :not(.globe) { padding: 0; }
 .show h1 { position: absolute; inset: 4.6rem 0 auto; margin: 0; pointer-events: none; text-align: center; font: 400 1.5rem/1.2 "Outfit Variable", sans-serif; text-shadow: 0 0 1rem #0a0716; }
 .sparks { display: block; width: 100%; height: 13.5rem; margin-top: -0.4rem; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-.show .dial { position: absolute; left: 50%; bottom: 2.2rem; translate: -50% 0; width: min(46rem, 100% - 2.4rem); padding: 1.5rem 1.8rem 1.2rem; display: grid; justify-items: center; gap: 0.9rem; text-align: center; border-radius: 1.8rem; background: #120a2acc; backdrop-filter: blur(14px); box-shadow: 0 0 0 1px #ffffff24, 0 1.4rem 4rem #05020fcc; animation: up 0.6s cubic-bezier(0.2, 1.2, 0.4, 1); }
+.show .dial { position: absolute; left: 50%; bottom: 3.5rem; translate: -50% 0; width: min(46rem, 100% - 2.4rem); padding: 1.5rem 1.8rem 1.2rem; display: grid; justify-items: center; gap: 0.9rem; text-align: center; border-radius: 1.8rem; background: #120a2acc; backdrop-filter: blur(14px); box-shadow: 0 0 0 1px #ffffff24, 0 1.4rem 4rem #05020fcc; animation: up 0.6s cubic-bezier(0.2, 1.2, 0.4, 1); }
 @keyframes up { from { opacity: 0; transform: translateY(2.5rem); } }
 .dial p { margin: 0; } .dial small { color: #c9bfe6; font-size: 0.92rem; }
 .say { font-size: 1.6rem; line-height: 1.75; font-weight: 300; }
@@ -27,14 +28,25 @@
 .dial h2 { margin: 0; font: 400 2.6rem/1.1 Limelight, serif; letter-spacing: 0; } .through h2 { color: #ffdf9e; }
 .dial:not(.through) h2 { animation: ringing 1.3s ease-in-out infinite; } @keyframes ringing { 50% { opacity: 0.5; } }
 
+/* Scrolling: the clock and the call step aside, and each city tells its own time. */
+.show h1, .show .dial { transition: opacity 0.35s, translate 0.45s, visibility 0.35s; } .away h1 { opacity: 0; translate: 0 -3rem; } .away .dial { opacity: 0; visibility: hidden; translate: -50% 4rem; }
+.hint { position: absolute; inset: auto 0 1.1rem; margin: 0; text-align: center; color: #c9bfe6; font-size: 0.95rem; pointer-events: none; transition: opacity 0.3s; } .away .hint, .show:has(.dial:not(form)) .hint { opacity: 0; }
+.stop { position: absolute; left: 7vw; top: 50%; translate: 0 -46%; width: 30vw; animation: stop-in 0.5s cubic-bezier(0.2, 1.1, 0.4, 1); } @keyframes stop-in { from { opacity: 0; transform: translateY(2.4rem); } }
+.stop p { margin: 0; font-size: 1.25rem; color: #d9d0f2; } .stop p:first-child { font-weight: 600; color: #ffd27a; }
+.stop h2 { margin: 0.2rem 0 0; font: 400 5.4rem/1 Limelight, serif; letter-spacing: 0; color: #fff; } .stop time { display: block; font: 300 3.4rem/1.3 "Outfit Variable", sans-serif; font-variant-numeric: tabular-nums; }
+.stop button { margin-top: 1.5rem; border: 0; border-radius: 3rem; padding: 0.8rem 2rem; font: 600 1.15rem "Outfit Variable", sans-serif; color: #2a0f1a; background: linear-gradient(100deg, #ffd27a, #ff8f6b 60%, #ff5fa8); transition: scale 0.25s cubic-bezier(0.3, 2.2, 0.5, 1), box-shadow 0.3s; } .stop button:hover { scale: 1.05; background: linear-gradient(100deg, #ffe09b, #ffa07f 60%, #ff7bb8); color: #2a0f1a; box-shadow: 0 0 3rem #ff8f8f99; }
+.stops { position: absolute; right: 1.6rem; top: 50%; translate: 0 -50%; margin: 0; list-style: none; display: grid; gap: 0.7rem; } .stops li { width: 8px; height: 8px; border-radius: 50%; background: #ffffff40; transition: background 0.3s, scale 0.3s; } .stops .past { background: #ffd27a; scale: 1.25; }
+
 /* The menu, while the party is on */
-.masthead.festive { position: absolute; inset: 0 0 auto; z-index: 10; background: none; pointer-events: none; padding-block: 1.1rem; color: #fff; }
+.masthead.festive { position: fixed; inset: 0 0 auto; z-index: 10; background: none; pointer-events: none; padding-block: 1.1rem; color: #fff; }
 .festive a { color: #fff; } .festive .title { all: unset; pointer-events: auto; cursor: pointer; margin-right: auto; font: 1.9rem/1 Limelight, serif; color: #ffdf9e; }
 .festive .plain { font: 500 1rem "Outfit Variable", sans-serif; padding: 0.5rem 1rem; border-radius: 2rem; transition: background 0.2s; } .festive .plain:hover, .festive .plain[aria-current] { background: #ffffff26; }
 
 @media (max-width: 700px) {
+  .stop { left: 1.4rem; right: 1.4rem; width: auto; top: auto; bottom: 1.6rem; translate: none; text-align: center; } .stop h2 { font-size: 2.9rem; } .stop time { font-size: 2.1rem; } .stop p { font-size: 1.05rem; } .stop button { margin-top: 0.8rem; } .stops { right: 0.6rem; }
+  .hint { bottom: 0.5rem; font-size: 0.85rem; }
   .show h1 { inset-block-start: 6rem; font-size: 1.15rem; } .sparks { height: 7.5rem; }
-  .show .dial { bottom: 0.9rem; padding: 1.1rem 1rem 0.9rem; border-radius: 1.3rem; gap: 0.6rem; }
+  .show .dial { bottom: 2.1rem; padding: 1.1rem 1rem 0.9rem; border-radius: 1.3rem; gap: 0.6rem; }
   .say, .dial .say :is(input, select) { font-size: 1.18rem; } .dial h2 { font-size: 1.9rem; }
   .festive .title { flex: 1 0 100%; margin: 0; } .festive .plain { padding: 0.4rem 0.7rem; }
 }

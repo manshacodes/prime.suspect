@@ -24,6 +24,11 @@ export function Countdown({ text }: { text: string }) {
       return out.sort(() => Math.random() - 0.5);
     };
 
+    // The sparks scatter away from the pointer and come back.
+    let px = -999, py = -999;
+    const touch = (e: PointerEvent) => { const b = canvas.getBoundingClientRect(); px = e.clientX - b.left; py = e.clientY - b.top; };
+    addEventListener("pointermove", touch, { passive: true });
+
     const draw = (now: number) => {
       handle = requestAnimationFrame(draw);
       const dt = Math.min(0.04, (now - before) / 1000); before = now;
@@ -51,6 +56,8 @@ export function Countdown({ text }: { text: string }) {
         if (still) { d.x = d.tx; d.y = d.ty; d.hot = 0; }
         else {
           d.vx += ((d.tx - d.x) * 95 - d.vx * 13) * dt; d.vy += ((d.ty - d.y) * 95 - d.vy * 13) * dt;
+          const ax = d.x - px, ay = d.y - py, off = Math.hypot(ax, ay) || 1, room = h * 0.3;
+          if (off < room) { const push = (1 - off / room) * 9000 * dt; d.vx += (ax / off) * push; d.vy += (ay / off) * push; d.hot = Math.max(d.hot, 0.3); }
           d.x += d.vx * dt; d.y += d.vy * dt; d.hot *= 0.12 ** dt;
         }
         const wink = 0.35 + Math.random() ** 3 * 0.65;
@@ -59,7 +66,7 @@ export function Countdown({ text }: { text: string }) {
       }
     };
     handle = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(handle);
+    return () => { cancelAnimationFrame(handle); removeEventListener("pointermove", touch); };
   }, []);
   return <canvas ref={ref} className="sparks" aria-hidden />;
 }

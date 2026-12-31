@@ -1,4 +1,5 @@
 import { createRoot } from "react-dom/client";
+import { Cursor } from "./Cursor";
 import { CasePage } from "./CasePage";
 import { useEffect, useState } from "react";
 import { JudgePage } from "./JudgePage";
@@ -10,6 +11,7 @@ import { WebsitePage } from "./WebsitePage";
 import "@fontsource-variable/archivo/wdth.css";
 import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/600.css";
+import { turnSheet } from "./turn";
 import "./style.css";
 
 const pages = { "/": ShowPage, "/room": RoomPage, "/judge": JudgePage, "/case": CasePage, "/website": WebsitePage, "/report": ReportPage };
@@ -17,12 +19,22 @@ const pages = { "/": ShowPage, "/room": RoomPage, "/judge": JudgePage, "/case": 
 function App() {
   const [path, setPath] = useState(pathNow);
   useEffect(() => {
-    const turn = () => { setPath(pathNow()); scrollTo(0, 0); };
-    addEventListener("hashchange", turn);
-    return () => removeEventListener("hashchange", turn);
+    const turn = () => turnSheet(() => { setPath(pathNow()); scrollTo(0, 0); });
+    // Links between our own screens change the screen without loading everything again.
+    const click = (e: MouseEvent) => {
+      const a = (e.target as Element).closest?.("a");
+      if (SAMPLE || !a || a.target || a.origin !== location.origin || !(a.pathname in pages) || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      if (a.href === location.href) return;
+      history.pushState(null, "", a.href);
+      turn();
+    };
+    addEventListener(SAMPLE ? "hashchange" : "popstate", turn);
+    addEventListener("click", click);
+    return () => { removeEventListener(SAMPLE ? "hashchange" : "popstate", turn); removeEventListener("click", click); };
   }, []);
   const Page = pages[path as keyof typeof pages] ?? pages["/"];
-  return <><Masthead path={path} /><Page /></>;
+  return <><Masthead path={path} /><Page key={path} /><Cursor /></>;
 }
 
 // The sample version answers every request inside the browser, with cases recorded from a test run.

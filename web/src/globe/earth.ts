@@ -29,7 +29,7 @@ const VERTEX = `#version 300 es
 in vec2 at; void main() { gl_Position = vec4(at, 0., 1.); }`;
 const FRAGMENT = `#version 300 es
 precision highp float;
-uniform sampler2D map; uniform vec2 size, mid; uniform float r, midnight, watch, time, lod, alarm; uniform mat3 turn;
+uniform sampler2D map; uniform vec2 size, mid; uniform float r, midnight, watch, time, lod, alarm; uniform mat3 turn; uniform vec4 hand;
 out vec4 color;
 const float PI = 3.14159265;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
@@ -82,6 +82,15 @@ void main() {
   float z = sqrt(max(0., 1. - d * d));
   vec3 c = mix(d < 1. ? globe(vec3(p, z), z, p) : sky, sky, smoothstep(1. - edge, 1., d));
   c += (hash(px + fract(time)) - .5) * .018;
+  // Printer's dots around the pointer: the land under them changes colour.
+  if (hand.w > .01 && d < 1.) {
+    vec2 cell = (floor(px / hand.z) + .5) * hand.z;
+    float near = max(0., 1. - length(cell - hand.xy) / (hand.z * 15.));
+    float dot_ = smoothstep(hand.z * .62 * sqrt(near) + 1., hand.z * .62 * sqrt(near) - .5, length(px - cell)) * step(.02, near) * hand.w;
+    float bright = dot(c, vec3(.3, .5, .2));
+    vec3 other = watch > .5 ? vec3(.89, .02, .07) * (.25 + bright * 1.3) : mix(vec3(.2, .1, .62), vec3(1., .3, .62), clamp(bright * 2.2, 0., 1.)) * (.42 + bright * 1.5) + vec3(1., .75, .3) * bright * bright * 1.6;
+    c = mix(c, other, dot_);
+  }
   color = vec4(c, 1.);
 }`;
 
@@ -111,14 +120,15 @@ export function earth(canvas: HTMLCanvasElement) {
   };
   picture.src = night;
   const u = (name: string) => gl.getUniformLocation(program, name);
-  const at = { size: u("size"), mid: u("mid"), r: u("r"), midnight: u("midnight"), watch: u("watch"), time: u("time"), lod: u("lod"), alarm: u("alarm"), turn: u("turn") };
+  const at = { size: u("size"), mid: u("mid"), r: u("r"), midnight: u("midnight"), watch: u("watch"), time: u("time"), lod: u("lod"), alarm: u("alarm"), turn: u("turn"), hand: u("hand") };
 
-  return (v: View, a: [Vec, Vec, Vec], o: { midnight: number; watch: boolean; time: number; alarm: number; scale: number }) => {
+  return (v: View, a: [Vec, Vec, Vec], o: { midnight: number; watch: boolean; time: number; alarm: number; scale: number; hand: { x: number; y: number; on: number } }) => {
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(at.size, canvas.width, canvas.height);
     gl.uniform2f(at.mid, v.x * o.scale, v.y * o.scale);
     gl.uniform1f(at.r, v.r * o.scale);
     gl.uniform1f(at.midnight, o.midnight); gl.uniform1f(at.watch, o.watch ? 1 : 0); gl.uniform1f(at.time, o.time % 1000); gl.uniform1f(at.alarm, o.alarm);
+    gl.uniform4f(at.hand, o.hand.x * o.scale, o.hand.y * o.scale, 9 * o.scale, o.hand.on);
     gl.uniform1f(at.lod, Math.max(0, Math.log2(4096 / (2 * Math.PI * v.r * o.scale))));
     gl.uniformMatrix3fv(at.turn, false, a.flat());
     gl.drawArrays(gl.TRIANGLES, 0, 3);
