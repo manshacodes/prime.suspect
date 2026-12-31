@@ -1,0 +1,83 @@
+/* The judge's page: the same newspapers as the case board. */
+@import "./print.css";
+
+.judge { position: relative; overflow: clip; min-height: 100svh; background: #bdb6a8; color: var(--black); display: grid; grid-template-columns: minmax(21rem, 27rem) minmax(0, 1fr); gap: 1.5rem clamp(1.5rem, 3vw, 3rem); align-items: center; padding: 6rem var(--edge) 1.4rem; font: 1.08rem/1.32 var(--serif); }
+.behind { position: absolute; inset: -6%; width: 112%; height: 112%; max-width: none; object-fit: cover; }
+.judge::before { content: ""; position: absolute; inset: 0; z-index: 1; background: radial-gradient(ellipse 80% 90% at 55% 45%, transparent 40%, #1d171399); }
+.judge > :not(.behind) { position: relative; z-index: 2; }
+/* Everything answers the pointer. */
+.brief { transition: rotate 0.4s cubic-bezier(0.3, 2, 0.5, 1); } .brief:hover { rotate: 0.3deg; }
+.choices li { transition: rotate 0.35s cubic-bezier(0.3, 2.2, 0.5, 1), scale 0.3s cubic-bezier(0.3, 1.7, 0.5, 1); } .choices li:hover { rotate: calc(var(--tilt) * -0.8); scale: 1.06; z-index: 3; }
+.choices li { position: relative; } .choices .front { transition: transform 0.7s cubic-bezier(0.4, 0.1, 0.2, 1.15), filter 0.25s; }
+.choices:not(.down, .told):hover li:not(:hover) .front, .choices.told li:not(.guilty) .front { filter: brightness(0.72) drop-shadow(4px 9px 9px #0006); }
+.chips span { transition: rotate 0.2s, translate 0.2s; } .chips label:hover span { rotate: -1.5deg; translate: 0 -2px; }
+.back .cutout { transition: rotate 0.4s; } .choices li:hover .back .cutout { rotate: 14deg; }
+.judge .row-line { font-size: 0.8rem; }
+
+.brief { padding: 2.9rem 2.6rem 2.5rem; rotate: -0.8deg; background: url(./art/sheet3.webp) center / 100% 100%; filter: drop-shadow(5px 12px 12px #0007); }
+.brief h1 { font: clamp(3rem, 4.9vw, 4.7rem)/0.98 var(--head); text-transform: uppercase; margin: 0.5rem 0 0.7rem; border-bottom: 2px solid; padding-bottom: 0.8rem; mask: url(./art/specks.webp); }
+.brief p { margin-bottom: 0.9rem; }
+.brief legend, .step { display: flex; align-items: center; gap: 0.7rem; font: 700 1.16rem/1.2 var(--serif); margin: 0 0 0.5rem; padding: 0; }
+.brief legend b, .step b { font: 1.7rem/1 var(--head); color: var(--red); width: 1.1rem; }
+.chips { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
+.chips label { display: block; cursor: pointer; } .chips input { position: absolute; opacity: 0; width: 1px !important; height: 1px; padding: 0 !important; }
+.chips span { display: block; border: 2px solid; padding: 0.5rem 0.6rem; font: 500 0.92rem/1.15 var(--label); }
+.chips label:hover span { background: #0001; }
+.chips :checked + span { background: var(--black); color: var(--news); border-color: var(--black); }
+.chips :focus-visible + span { outline: 3px solid var(--red); outline-offset: 2px; }
+.brief .tick { font-size: 1rem; margin: 0.7rem 0 0.9rem; }
+.brief .row { border-top: 2px solid; padding-top: 0.9rem; margin-top: 1rem; gap: 0.5rem; }
+.brief .row button { font: 500 0.86rem/1.2 var(--label); padding: 0.45rem 0.6rem; border-width: 1px; }
+.brief .alert { padding: 0.6rem 0.8rem; }
+
+.choices { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.1rem 0.9rem; }
+.choices li { grid-column: span 2; rotate: var(--tilt); } .choices li:nth-child(4) { grid-column: 2 / span 2; }
+.choices li:nth-child(1) { --tilt: -2.2deg; } .choices li:nth-child(2) { --tilt: 1.1deg; } .choices li:nth-child(3) { --tilt: 2.4deg; } .choices li:nth-child(4) { --tilt: 1.5deg; } .choices li:nth-child(5) { --tilt: -1.7deg; }
+.choices button { display: block; width: 100%; padding: 0; border: 0; background: none !important; color: inherit !important; perspective: 60rem; text-align: left; font-weight: 400; }
+.choices button:disabled { opacity: 1; }
+.front, .back { display: block; backface-visibility: hidden; transition: transform 0.7s cubic-bezier(0.4, 0.1, 0.2, 1.15); background: url(./art/sheet4.webp) center / 100% 100%; }
+.front { position: relative; padding: 1.7rem 1.6rem 1.5rem; filter: drop-shadow(4px 9px 9px #0006); }
+.choices li:nth-child(even) .front { background-image: url(./art/sheet3.webp); }
+.shot { display: block; height: clamp(7.4rem, 19svh, 11.5rem); overflow: hidden; background: var(--news); transition: background 0.25s; }
+.shot img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 46%; mix-blend-mode: multiply; transition: scale 0.5s; }
+.front strong { display: block; font: clamp(1.25rem, 1.75vw, 1.72rem)/1.06 var(--head); text-transform: uppercase; margin: 0.5rem 0 0.3rem; min-height: 2.12em; transition: color 0.2s; }
+.about { display: block; font-size: 1rem; line-height: 1.2; border-top: 2px solid; padding-top: 0.35rem; min-height: 2.9em; }
+.choices .cutout { width: 4.4rem; left: -0.5rem; top: 0.2rem; rotate: -6deg; transition: scale 0.25s cubic-bezier(0.3, 2, 0.5, 1); }
+.choices button:hover:not(:disabled) .shot, .choices button:focus-visible .shot, .guilty .shot { background: var(--red); }
+.choices button:hover:not(:disabled) strong, .guilty strong { color: var(--red); }
+.choices button:hover:not(:disabled) .shot img { scale: 1.06; } .choices button:hover:not(:disabled) .cutout { scale: 1.16; }
+.back { position: absolute; inset: 0; transform: rotateY(-180deg); }
+.back .cutout { width: 8.5rem; left: calc(50% - 4.25rem); top: calc(50% - 7rem); }
+.down .front { transform: rotateY(180deg); } .down .back { transform: rotateY(0); }
+.down li:nth-child(2) * { transition-delay: 0.08s; } .down li:nth-child(3) * { transition-delay: 0.16s; } .down li:nth-child(4) * { transition-delay: 0.24s; } .down li:nth-child(5) * { transition-delay: 0.32s; }
+
+.judge > .envelope { position: absolute; z-index: 5; right: calc(var(--edge) + 50% * 0.32 - 13rem + 7rem); top: 50%; width: 27rem; translate: 0 -50%; padding: 3rem 2.8rem 2.6rem; background: url(./art/sheet4.webp) center / 100% 100%; filter: drop-shadow(8px 22px 26px #000b); rotate: -2deg; }
+.envelope h2 { font: 2.7rem/1 var(--head); text-transform: uppercase; letter-spacing: 0; margin: 0.4rem 0 0.7rem; }
+.envelope .stamp { width: 13rem; right: -3.4rem; top: -4.4rem; rotate: 12deg; }
+.envelope .main { font: 1.5rem var(--head); text-transform: uppercase; margin-bottom: 0.9rem; }
+.envelope summary { font: 500 0.95rem var(--label); }
+.envelope details { border-top: 2px solid; padding-bottom: 0; } .envelope details p { margin: 0.4rem 0; font-size: 0.98rem; }
+.envelope code { font: 0.8rem/1.3 var(--old); margin: 0.4rem 0 0; }
+.judge > .envelope.open { width: 34rem; top: auto; bottom: 1.2rem; right: calc(var(--edge) + 5vw); translate: 0 0; padding: 2.5rem 3rem 2.2rem; background-image: url(./art/sheet2.webp); rotate: -1.2deg; }
+.choices:has(li:nth-child(n + 4).guilty) ~ .envelope.open { bottom: auto; top: 6.4rem; }
+.envelope.open h2 { color: var(--red); }
+
+@media (max-width: 1000px) {
+  .judge { grid-template-columns: minmax(0, 1fr); padding-top: 8.6rem; }
+  .judge > .envelope { right: 50%; translate: 50% 0; top: auto; bottom: 8rem; width: min(27rem, 88vw); }
+  .judge > .envelope.open { position: relative; right: auto; top: auto !important; bottom: auto; translate: 0 0; width: 100%; }
+}
+@media (max-width: 640px) {
+  .brief { padding: 2.4rem 1.7rem 2rem; }
+  .choices { grid-template-columns: 1fr 1fr; gap: 0.9rem 0.4rem; } .choices li, .choices li:nth-child(4) { grid-column: auto; } .choices li:nth-child(5) { grid-column: 1 / -1; }
+  .front { padding: 1.4rem 1.1rem 1.2rem; } .shot { height: 7rem; } .choices .cutout { width: 3.4rem; }
+  .envelope .stamp { width: 9rem; right: -0.6rem; top: -3.6rem; } .envelope h2 { font-size: 2.1rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .brief, .choices li, .envelope { animation: thrown 0.42s cubic-bezier(0.55, 0, 0.8, 0.5) backwards; }
+  .choices li:nth-child(2) { animation-delay: 0.08s; } .choices li:nth-child(3) { animation-delay: 0.16s; } .choices li:nth-child(4) { animation-delay: 0.24s; } .choices li:nth-child(5) { animation-delay: 0.32s; }
+  .envelope:not(.open) { animation-delay: 0.85s; }
+  @keyframes thrown { from { opacity: 0; transform: translate(3rem, -7rem) scale(1.8) rotate(13deg); } 78% { opacity: 1; transform: scale(0.97) rotate(-1deg); } }
+  .envelope .stamp { animation-delay: 1.35s; }
+}
+@media (prefers-reduced-motion: reduce) { .front, .back { transition: none; } }

@@ -27,3 +27,9 @@
   @keyframes stamp { from { opacity: 0; scale: 2.8; } 82% { scale: 0.94; } to { opacity: 0.9; scale: 1; } }
 }
 @media (prefers-reduced-motion: reduce) { .marker path { animation-duration: 1ms !important; animation-delay: 0s !important; } }
+
+/* Pointers: a red paper arrow, and a magnifying glass over anything that opens. */
+.case, .judge, .masthead { --arrow: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='36'><path d='M3 3L6 30L13 22L19 34L25 31L19 19L29 18Z' fill='%23e30613' stroke='%23f4f0e6' stroke-width='3' stroke-linejoin='round'/></svg>") 3 3, auto; --glass: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='44' height='44'><circle cx='18' cy='18' r='13' fill='%23ffffff33' stroke='%23f4f0e6' stroke-width='7'/><circle cx='18' cy='18' r='13' fill='none' stroke='%231f1a1c' stroke-width='3.5'/><path d='M28 28L40 40' stroke='%23f4f0e6' stroke-width='10' stroke-linecap='round'/><path d='M28 28L40 40' stroke='%23e30613' stroke-width='6' stroke-linecap='round'/></svg>") 18 18, zoom-in; cursor: var(--arrow); }
+.case :is(a, button, summary, label, input, select), .judge :is(a, button, summary, label, input), .masthead a { cursor: var(--arrow); }
+.board .paper, .sure button { cursor: var(--glass) !important; }
+.board:active, .board:active .paper { cursor: grabbing !important; }

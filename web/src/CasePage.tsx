@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { type Case, type Detective, post, type SavedCheck, useAction, usePoll } from "./api";
 import wall from "./art/newsprint.webp";
 import { Board, useStory } from "./board/Board";
@@ -29,7 +29,7 @@ export function CasePage() {
   return (
     <main className="case">
       <p className="connections">
-        <span>Show <b className={data.show_is_healthy ? "" : "alarm"}>{data.show_is_healthy ? "wishes are being saved" : "wishes are not being saved"}</b></span>
+        <span>Website <b className={data.show_is_healthy ? "" : "alarm"}>{data.show_is_healthy ? "healthy" : "new wishes are not being saved"}</b></span>
         <span>Nebius <b>{data.connected.nebius ? "key added" : data.connected.mock ? "mock answers, not real AI" : "not connected"}</b></span>
         <span>Tavily <b>{data.connected.tavily ? "key added" : "not connected"}</b></span>
       </p>
@@ -88,6 +88,7 @@ function CaseFile({ c, all, busy, act }: {
   c: Case; all: Detective; busy: boolean; act: (path: string, body?: unknown) => void;
 }) {
   const { story, done, now, look, playing, replay, finish } = useStory(c, all);
+  const [jump, setJump] = useState<{ to: string[] } | null>(null);
   const mock = c.ai_calls.some((a) => a.mock);
   // The words wait for the board, so the ending is not given away early.
   const told = !playing || (done.has("verdict") && c.state !== "resolved");
@@ -97,7 +98,7 @@ function CaseFile({ c, all, busy, act }: {
   return (
     <>
       <section className={`stage ${playing ? "playing" : ""}`}>
-        <Board c={c} all={all} story={story} done={done} focus={look} />
+        <Board c={c} all={all} story={story} done={done} focus={look} jump={jump} />
         <div className="desk" aria-live="polite">
           <div>
             <h1 key={told ? c.state : "open"}>{told ? headlineOf(c) : "Who stopped the wishes?"}</h1>
@@ -109,7 +110,7 @@ function CaseFile({ c, all, busy, act }: {
               {c.diagnosis_seconds !== null && `, ${c.diagnosis_seconds < 1 ? "less than a second" : `${c.diagnosis_seconds} seconds`} to work out`}
             </small>
           </div>
-          <Sureness c={c} all={all} done={done} told={!!verdict} />
+          <Sureness c={c} all={all} done={done} told={!!verdict} show={(...to) => setJump({ to })} />
           <Terminal c={c} story={story} done={done} playing={playing} />
           <div>
             {verdict && (
@@ -201,23 +202,27 @@ function CaseFile({ c, all, busy, act }: {
 }
 
 /** Why the engineer can trust the answer. Every line is counted from the case, nothing is estimated. */
-function Sureness({ c, all, done, told }: { c: Case; all: Detective; done: Set<string>; told: boolean }) {
-  const cleared = c.suspects.filter((s) => s.status === "cleared").length;
+function Sureness({ c, all, done, told, show }: { c: Case; all: Detective; done: Set<string>; told: boolean; show: (...papers: string[]) => void }) {
+  const cleared = c.suspects.filter((s) => s.status === "cleared");
   const lies = told ? c.clues?.filter((x) => x.stamp === "does not match").length ?? 0 : 0;
   const checks = Object.values(c.results).filter((r) => r.ok && (told || done.has(r.check))).length;
   return (
     <div className="sure">
-      <h2>How sure is it?</h2>
-      <dl>
-        <div><dt>Checked live</dt><dd>{checks} {checks === 1 ? "part" : "parts"} of the site</dd></div>
-        {told && !!c.suspects.length && <div><dt>Ruled out</dt><dd>{cleared} of {c.suspects.length} suspects</dd></div>}
-        {told && c.verdict?.saved_check && <div><dt>Seen before</dt><dd>Matches saved check {c.verdict.saved_check}</dd></div>}
-        {told && c.verdict?.proof.slice(0, 2).map((f) => <div key={f}><dt>Proof</dt><dd>{plain(all, f)}: <b>{yes(factNow(c, f))}</b></dd></div>)}
-        {!!lies && <div><dt>False clues</dt><dd>{lies} log {lies === 1 ? "claim" : "claims"} thrown out</dd></div>}
-        {told && c.sceptic && <div><dt>Second look</dt><dd>{c.sceptic.holds ? "No better answer found" : "Has an objection"}</dd></div>}
-      </dl>
+      <h2>How sure is it? <small>Click a line to see it on the wall</small></h2>
+      <ul>
+        <Line name="Checked live" at={Object.keys(c.results)} show={show}>{checks} {checks === 1 ? "part" : "parts"} of the website</Line>
+        {told && !!c.suspects.length && <Line name="Ruled out" at={cleared.map((s) => `s:${s.name}`)} show={show}>{cleared.length} of {c.suspects.length} suspects</Line>}
+        {told && c.verdict?.saved_check && <Line name="Seen before" at={[`file${c.verdict.saved_check}`]} show={show}>Matches saved check {c.verdict.saved_check}</Line>}
+        {told && c.verdict?.proof.slice(0, 2).map((f) => <Line key={f} name="Proof" at={[f.split(".")[0]]} show={show}>{plain(all, f)}: <b>{yes(factNow(c, f))}</b></Line>)}
+        {!!lies && <Line name="False clues" at={["app_logs"]} show={show}>{lies} log {lies === 1 ? "claim" : "claims"} thrown out</Line>}
+        {told && c.sceptic && <Line name="Second look" at={["sticky"]} show={show}>{c.sceptic.holds ? "No better answer found" : "Has an objection"}</Line>}
+      </ul>
     </div>
   );
+}
+
+function Line({ name, at, show, children }: { name: string; at: string[]; show: (...papers: string[]) => void; children: ReactNode }) {
+  return <li><button type="button" onClick={() => show(...at)}><i>{name}</i> <span>{children}</span></button></li>;
 }
 
 /** Lets the engineer solve the case by hand. It is saved the same way an AI answer is. */

@@ -41,53 +41,11 @@
 .wishes q { display: block; font: 1.75rem/1 var(--hand); color: #20386e; margin-bottom: 0.6rem; }
 .wishes b { font: 700 0.9rem var(--old); }
 
-/* The judge's photos and envelope */
-.judge { min-height: calc(100svh - 3.2rem); }
-.prints { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; gap: clamp(0.8rem, 2.2vw, 2rem); }
-.prints li { position: relative; flex: 1 1 0; max-width: 17rem; min-width: 0; transform-origin: 50% 0; rotate: var(--tilt); }
-.prints li:nth-child(1) { --tilt: -3deg; } .prints li:nth-child(2) { --tilt: 1.6deg; margin-top: 1.4rem; } .prints li:nth-child(3) { --tilt: 3.4deg; } .prints li:nth-child(4) { --tilt: 2.2deg; } .prints li:nth-child(5) { --tilt: -2deg; } .prints li:nth-child(6) { --tilt: 1.2deg; }
-.prints button { display: block; width: 100%; padding: 0; border: 0; background: none !important; color: #1d1915 !important; perspective: 60rem; text-align: center; }
-.prints button:disabled { opacity: 1; }
-.front, .back { display: block; backface-visibility: hidden; transition: transform 0.75s cubic-bezier(0.4, 0.1, 0.2, 1.15); }
-.front { position: relative; padding: 0.8rem 0.8rem 0; background: #f2eee4 url(./art/paper1.webp) center / 100% 100%; background-blend-mode: multiply; box-shadow: 0 2px 3px #0007, 7px 15px 22px #0009; }
-.prints .print { display: block; aspect-ratio: 4 / 5; overflow: hidden; background: #cdbf9f; transition: background 0.35s; }
-.prints .print img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; mix-blend-mode: multiply; filter: contrast(1.15); transition: scale 0.6s; }
-.prints button:hover:not(:disabled) .print, .prints button:focus-visible .print, .guilty .print { background: #e30613; }
-.prints button:hover:not(:disabled) .print img { scale: 1.07; }
-/* With more than three faults the photos go in two rows. */
-.prints:has(li:nth-child(4)) { flex-wrap: wrap; gap: 1rem 1.2rem; max-width: 41rem; margin: 0 auto; }
-.prints:has(li:nth-child(4)) li { flex: 0 1 11.6rem; margin-top: 0; }
-.prints:has(li:nth-child(4)) .print { aspect-ratio: 1; }
-.prints:has(li:nth-child(4)) .name { min-height: 3.2rem; font-size: 1.15rem; }
-.name { display: grid; place-items: center; text-wrap: balance; min-height: 4.4rem; padding: 0.3rem 0; font: clamp(1.1rem, 1.9vw, 1.65rem)/0.95 var(--hand); }
-.back { position: absolute; inset: 0; display: grid; place-items: center; transform: rotateY(-180deg); background: #d9cdb2 url(./art/paper2.webp) center / 100% 100%; background-blend-mode: multiply; font: 9rem/1 var(--hand); color: #e30613; box-shadow: 0 2px 3px #0007, 7px 15px 22px #0009; }
-.prints li:nth-child(2n + 1) .back { background-image: url(./art/paper1.webp); } .prints li:nth-child(3) .back { background-image: url(./art/paper4.webp); }
-.down .front { transform: rotateY(180deg); } .down .back { transform: rotateY(0); }
-.down li:nth-child(2) * { transition-delay: 0.13s; } .down li:nth-child(3) * { transition-delay: 0.26s; }
-.prints .marker { position: absolute; inset: 0; width: 100%; height: 100%; }
-.marker path { fill: none; stroke: #e30613; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; mix-blend-mode: multiply; }
-.guilty .marker path { animation: ink 1s 0.8s ease-in-out forwards; }
-@keyframes ink { from { opacity: 1; } to { opacity: 1; stroke-dashoffset: 0; } }
-
-.envelope { position: relative; z-index: 4; width: min(100%, 36rem); margin: -6.5rem auto 0; padding: 6.6rem 1.8rem 1.3rem; text-align: center; color: #2a1c0c; rotate: -1.5deg; background: #c9a66c url(./art/paper1.webp) center / 100% 100%; background-blend-mode: multiply; box-shadow: 0 2px 3px #0008, 9px 20px 30px #000a; }
-.envelope::before { content: ""; position: absolute; inset: 0 0 auto; height: 5.6rem; background: linear-gradient(#d8b880, #bf9a5e); clip-path: polygon(0 0, 100% 0, 50% 100%); }
-.envelope::after { content: ""; position: absolute; left: 50%; top: 3.7rem; width: 3.1rem; height: 3.1rem; margin-left: -1.55rem; border-radius: 47% 53% 50% 50% / 52% 46% 54% 48%; background: radial-gradient(circle at 35% 30%, #ff4a55, #c60511 55%, #7d030a); box-shadow: 0 3px 5px #0008, inset 0 0 0 5px #a3040daa; }
-.envelope h2 { font: 700 1.4rem/1.1 var(--old); letter-spacing: 0; margin: 0.8rem 0 0.7rem; }
-.envelope small { display: block; color: #3f2c14; }
-.envelope code, .envelope small, .letter p { font-family: var(--old); }
-.envelope code { margin: 0.3rem 0 0; font-size: 0.8rem; }
-.envelope .main { margin-bottom: 0.9rem; }
-.envelope.open { margin-top: 1.6rem; padding-top: 1.2rem; }
-.envelope.open::before, .envelope.open::after { display: none; }
-.letter { background: #f4eeda url(./art/paper2.webp) center / 100% 100%; background-blend-mode: multiply; padding: 1.2rem; margin-bottom: 0.9rem; box-shadow: 0 5px 12px #0006; }
-.letter strong { display: block; font: 2.2rem/1 var(--hand); color: #e30613; margin-bottom: 0.7rem; }
-
 @media (max-width: 820px) {
   .wall { grid-template-columns: minmax(0, 1fr); }
   .hall { height: max(34rem, calc(100svh - 5.1rem)); }
   .floor strong { font-size: 33vw; } .floor span { font-size: 6vw; }
   .wishes { gap: 1.6rem 0.9rem; } .wishes li { width: calc(50% - 0.45rem); }
-  .back { font-size: 5rem; } .envelope { margin-top: -2.5rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .hall svg { animation: push-in 26s ease-in-out infinite alternate; }
@@ -101,8 +59,7 @@
   .last .floor i { animation: hit 0.5s cubic-bezier(0.2, 1.5, 0.4, 1); }
   @keyframes hit { from { transform: scale(1.7); opacity: 0; } }
   .party .floor strong { animation: hit 0.7s cubic-bezier(0.2, 1.5, 0.4, 1); }
-  .wishes li, .card, .prints li { animation: hang 1.2s cubic-bezier(0.3, 0.7, 0.3, 1) both; }
-  .prints li:nth-child(2) { animation-delay: 0.12s; } .prints li:nth-child(3) { animation-delay: 0.24s; }
+  .wishes li, .card { animation: hang 1.2s cubic-bezier(0.3, 0.7, 0.3, 1) both; }
   @keyframes hang {
     0% { opacity: 0; transform: translateY(-5rem) scale(1.4) rotate(12deg); }
     36% { opacity: 1; transform: rotate(6deg); }
@@ -110,15 +67,9 @@
     76% { transform: rotate(1.8deg); }
     90% { transform: rotate(-0.6deg); }
   }
-  .prints li:hover, .wishes li:hover { animation: swing 1.3s ease-out; }
+  .wishes li:hover { animation: swing 1.3s ease-out; }
   @keyframes swing { 20% { transform: rotate(3deg); } 45% { transform: rotate(-2.2deg); } 70% { transform: rotate(1.1deg); } 88% { transform: rotate(-0.4deg); } }
-  .envelope { animation: drop 0.6s 0.75s cubic-bezier(0.3, 1.3, 0.5, 1) both; }
-  @keyframes drop { from { opacity: 0; transform: translateY(-14rem) rotate(-14deg) scale(1.35); } }
-  .envelope.open { animation: none; }
-  .letter { animation: slide 0.8s cubic-bezier(0.2, 1.2, 0.4, 1) both; }
-  @keyframes slide { from { opacity: 0; transform: translateY(5rem) scale(0.9); } }
 }
 @media (prefers-reduced-motion: reduce) {
-  .front, .back, .hand, .hall svg, .floor { transition: none; }
-  .guilty .marker path { animation-duration: 1ms; animation-delay: 0s; }
+  .hand, .hall svg, .floor { transition: none; }
 }

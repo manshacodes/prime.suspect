@@ -1,15 +1,34 @@
 import { createRoot } from "react-dom/client";
 import { CasePage } from "./CasePage";
+import { useEffect, useState } from "react";
 import { JudgePage } from "./JudgePage";
+import { Masthead, pathNow, SAMPLE } from "./Masthead";
 import { ShowPage } from "./ShowPage";
-import { Snow } from "./Snow";
 import "@fontsource-variable/archivo/wdth.css";
 import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/600.css";
 import "./style.css";
 
-const pages = { "/": ShowPage, "/judge": JudgePage, "/case": CasePage };
-const Page = pages[location.pathname as keyof typeof pages] ?? ShowPage;
+/** The public website is still being decided, so the sample version says so. */
+const Undecided = () => (
+  <main className="undecided"><h1>The public website goes here.</h1><p>Its idea is still being chosen. This is the page that the judge breaks and Prime Suspect repairs.</p></main>
+);
+
+const pages = { "/": SAMPLE ? Undecided : ShowPage, "/judge": JudgePage, "/case": CasePage };
+
+function App() {
+  const [path, setPath] = useState(pathNow);
+  useEffect(() => {
+    const turn = () => { setPath(pathNow()); scrollTo(0, 0); };
+    addEventListener("hashchange", turn);
+    return () => removeEventListener("hashchange", turn);
+  }, []);
+  const Page = pages[path as keyof typeof pages] ?? pages["/"];
+  return <><Masthead path={path} /><Page /></>;
+}
+
+// The sample version answers every request inside the browser, with cases recorded from a test run.
+if (SAMPLE) await import("./sample/server");
 
 createRoot(document.getElementById("root")!).render(
   <>
@@ -30,13 +49,6 @@ createRoot(document.getElementById("root")!).render(
         <feDisplacementMap in="SourceGraphic" in2="n" scale="5" />
       </filter>
     </svg>
-    <nav>
-      <strong>Prime Suspect</strong>
-      <a href="/" aria-current={Page === ShowPage ? "page" : undefined}>The show</a>
-      <a href="/judge" aria-current={Page === JudgePage ? "page" : undefined}>Judge</a>
-      <a href="/case" aria-current={Page === CasePage ? "page" : undefined}>Case file</a>
-      {Page === ShowPage && <Snow />}
-    </nav>
-    <Page />
+    <App />
   </>,
 );

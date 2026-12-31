@@ -3,7 +3,7 @@ import type { Case, Detective } from "../api";
 import hall from "../art/hall.webp";
 import { capital, factNow, plain, yes } from "../facts";
 import { pictureOf } from "../looks";
-import { CutOut, Marker, Row, Stamp } from "./print";
+import { CutOut, Marker, Row, Stamp } from "../print";
 import type { Paper } from "./story";
 
 /** What is printed, typed or drawn on each clipping. */

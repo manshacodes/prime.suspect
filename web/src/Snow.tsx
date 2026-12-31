@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 
+const remembered = () => { try { return localStorage.getItem("snow"); } catch { return null; } };
+
 /** Snow over every page. The button turns it off, for example when a shared screen gets slow. */
 export function Snow() {
-  const [on, setOn] = useState(() => (localStorage.getItem("snow") ?? (matchMedia("(prefers-reduced-motion: reduce)").matches ? "off" : "on")) === "on");
+  const [on, setOn] = useState(() => (remembered() ?? (matchMedia("(prefers-reduced-motion: reduce)").matches ? "off" : "on")) === "on");
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    localStorage.setItem("snow", on ? "on" : "off");
+    try { localStorage.setItem("snow", on ? "on" : "off"); } catch { /* The choice is not kept in a private window. */ }
     if (!on) return;
     const canvas = ref.current!, pen = canvas.getContext("2d")!;
     // Two flakes with six arms, white and red, each drawn once and then stamped at every size.

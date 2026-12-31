@@ -35,8 +35,12 @@ export function useStory(c: Case, all: Detective) {
 
 type Spot = { x: number; y: number };
 
-export function Board({ c, all, story, done, focus }: {
+/** Room for the menu, which hangs over the top of the wall. */
+const MENU = 78;
+
+export function Board({ c, all, story, done, focus, jump }: {
   c: Case; all: Detective; story: Story; done: Set<string>; focus?: { id: string; focus: string[] };
+  jump: { to: string[] } | null; // where the strip below sends the camera
 }) {
   const view = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
@@ -45,6 +49,8 @@ export function Board({ c, all, story, done, focus }: {
   const [moved, setMoved] = useState<Record<string, Spot>>({});
   const [front, setFront] = useState<string>();
   const [aim, setAim] = useState<string[] | null>(null); // where the person pointed the camera
+
+  const [hover, setHover] = useState<string>();
 
   const papers = story.papers.filter((p) => done.has(p.id === "answer" ? "verdict" : p.id));
   const shown = new Set(papers.map((p) => p.id));
@@ -56,12 +62,13 @@ export function Board({ c, all, story, done, focus }: {
   live.current = { place };
 
   useEffect(() => setAim(null), [focus?.id]);
+  useEffect(() => { if (jump) setAim(jump.to); }, [jump]);
   const target = (aim ?? focus?.focus ?? []).join("|");
 
   useEffect(() => {
     const point = () => {
       if (!view.current) return; // A new case has just replaced this board.
-      const { clientWidth: w, clientHeight: h } = view.current;
+      const w = view.current.clientWidth, h = view.current.clientHeight - MENU;
       const cam = camera.current;
       const cover = Math.max(w / WORLD.w, h / WORLD.h);
       const wide = w < 700 ? Math.max(0.3, h / WORLD.h) : Math.min(w / WORLD.w, h / WORLD.h);
@@ -94,7 +101,7 @@ export function Board({ c, all, story, done, focus }: {
       const dt = Math.min(0.2, (t - before) / 1000);
       before = t;
       const cam = camera.current;
-      const { clientWidth: w, clientHeight: h } = view.current;
+      const w = view.current.clientWidth, h = view.current.clientHeight + MENU;
       const ease = still ? 1 : 1 - Math.exp(-dt * 3.8);
       cam.x += (cam.tx - cam.x) * ease;
       cam.y += (cam.ty - cam.y) * ease;
@@ -125,6 +132,16 @@ export function Board({ c, all, story, done, focus }: {
   const move = (e: Press) => {
     const cam = camera.current;
     const box = view.current!.getBoundingClientRect();
+    const paper = (e.target as Element).closest<HTMLElement>(".paper");
+    if (e.pointerType === "mouse" && !drag.current) {
+      setHover(paper?.dataset.id);
+      if (paper) {
+        // The clipping bends towards the pointer, like a page being pressed.
+        const p = paper.getBoundingClientRect();
+        const px = (e.clientX - p.left) / p.width - 0.5, py = (e.clientY - p.top) / p.height - 0.5;
+        paper.style.setProperty("--bend", `${(-py).toFixed(3)} ${px.toFixed(3)} 0.001 ${(Math.hypot(px, py) * 24).toFixed(1)}deg`);
+      }
+    }
     if (e.pointerType === "mouse") { cam.mx = (e.clientX - box.left) / box.width - 0.5; cam.my = (e.clientY - box.top) / box.height - 0.5; }
     const d = drag.current;
     if (!d) return;
@@ -136,7 +153,7 @@ export function Board({ c, all, story, done, focus }: {
       setMoved((m) => ({ ...m, [id]: { x: (m[id]?.x ?? 0) + dx, y: (m[id]?.y ?? 0) + dy } }));
     } else {
       cam.tx -= dx; cam.ty -= dy;
-      hold(cam, box.width, box.height);
+      hold(cam, box.width, box.height - MENU);
     }
   };
   const drop = () => {
@@ -145,17 +162,20 @@ export function Board({ c, all, story, done, focus }: {
     if (d?.id && d.far < 8) setAim((a) => (a?.[0] === d.id ? [] : [d.id!]));
   };
 
+  // Pointing at a clipping brings out everything it is tied to.
+  const related = new Set(threads.filter((t) => t.from === hover || t.to === hover).flatMap((t) => [t.from, t.to]));
+
   return (
-    <div className="board" ref={view} onPointerDown={press()} onPointerMove={move} onPointerUp={drop} onPointerCancel={() => { drag.current = null; }}>
+    <div className="board" ref={view} onPointerDown={press()} onPointerMove={move} onPointerLeave={() => setHover(undefined)} onPointerUp={drop} onPointerCancel={() => { drag.current = null; }}>
       <div className="world" ref={world} style={{ width: WORLD.w, height: WORLD.h }}>
         <img className="old" src={wall} alt="" draggable={false} />
         {papers.map((p) => {
           const at = place(p);
           return (
             <article
-              key={p.id} tabIndex={0} aria-label={nameOf(p)}
-              className={`paper ${p.kind} ${stateOf(p, c, done)}`}
-              style={{ left: at.x - p.w / 2, top: at.y - 34, width: p.w, height: p.h, zIndex: p.id === front ? 3 : 1, "--tilt": `${p.tilt}deg` } as CSSProperties}
+              key={p.id} data-id={p.id} tabIndex={0} aria-label={nameOf(p)}
+              className={`paper ${p.kind} ${stateOf(p, c, done)} ${related.size > 1 && !related.has(p.id) ? "aside" : ""}`}
+              style={{ left: at.x - p.w / 2, top: at.y - 34, width: p.w, height: p.h, zIndex: p.id === hover ? 4 : p.id === front ? 3 : 1, "--tilt": `${p.tilt}deg` } as CSSProperties}
               onPointerDown={press(p.id)}
               onKeyDown={(e) => { if (e.key === "Enter") setAim((a) => (a?.[0] === p.id ? [] : [p.id])); }}
             >
@@ -168,7 +188,7 @@ export function Board({ c, all, story, done, focus }: {
             const [from, to] = [t.from, t.to].map((id) => { const p = papers.find((x) => x.id === id)!; return { ...place(p), w: p.w, h: p.h }; });
             const { line, head } = arrow(from, to, t.id.length);
             return (
-              <g key={t.id} className={`${t.dull ? "dull" : ""} ${t.cut && done.has(t.cut) ? "cut" : ""}`}>
+              <g key={t.id} className={`${t.dull ? "dull" : ""} ${hover && (t.from === hover || t.to === hover) ? "lit" : related.size > 1 ? "aside" : ""} ${t.cut && done.has(t.cut) ? "cut" : ""}`}>
                 <path pathLength="1" d={line} /><path pathLength="1" className="head" d={head} />
               </g>
             );
