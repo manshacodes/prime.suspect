@@ -13,6 +13,7 @@ PUBLIC_ERRORS = {
     "You can't write against a read only replica": "Redis READONLY can't write against a read only replica",
     "max number of clients reached": "Redis max number of clients reached",
     "too many clients already": "PostgreSQL max_connections sorry, too many clients already",
+    "too many connections for role": "PostgreSQL CONNECTION LIMIT too many connections for role",
     "remaining connection slots are reserved": "PostgreSQL remaining connection slots are reserved",
 }
 

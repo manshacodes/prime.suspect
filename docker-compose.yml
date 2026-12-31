@@ -8,8 +8,8 @@ services:
   web:
     build: ./web
     ports: ["${PORT:-8080}:80"]
-    depends_on: [show, detective, judge]
-    networks: [show, judge]
+    depends_on: [show, detective, judge, inspector]
+    networks: [show, judge, outside]
     restart: unless-stopped
 
   show:
@@ -50,6 +50,15 @@ services:
     depends_on: *stores
     networks: [show, data]
 
+  # Visits any website a person types in. It has no passwords and shares no network with
+  # the show, its database or Redis, so a hostile website has nothing to reach from here.
+  inspector:
+    <<: *backend
+    command: uvicorn inspector.app:app --host 0.0.0.0 --port 8000
+    environment:
+      TAVILY_API_KEY: ${TAVILY_API_KEY:-}
+    networks: [outside]
+
   # Knows the answer. It sits on its own networks, away from the detective, and
   # writes only the broken release itself to the shared stores.
   judge:
@@ -68,7 +77,7 @@ services:
       POSTGRES_PASSWORD: setup-only
     volumes:
       - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
-      - pgdata:/var/lib/postgresql/data
+      - pgdata3:/var/lib/postgresql/data
     healthcheck:
       test: pg_isready -h 127.0.0.1 -U postgres -d show
       interval: 2s
@@ -79,6 +88,7 @@ services:
     image: redis:7-alpine
     command: redis-server /etc/redis.conf
     volumes: ["./redis/redis.conf:/etc/redis.conf:ro"]
+    labels: { config-version: "3" }  # raise this when redis.conf changes, so Redis restarts
     healthcheck:
       test: redis-cli --user show --pass show --no-auth-warning ping | grep -q PONG
       interval: 2s
@@ -90,6 +100,7 @@ networks:
   judge:
   data:
   judge_data:
+  outside:
 
 volumes:
-  pgdata:
+  pgdata3:  # a new name, so older copies start with the new database setup

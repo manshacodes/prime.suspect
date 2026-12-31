@@ -14,6 +14,7 @@ from detective import ai, search
 from detective.checks import FACTS, Tools, facts_of
 from detective.fixes import FIXES, Operator
 from detective.investigator import MAX_AI_CALLS, WAITING, Investigator
+from detective.live import Live
 from detective.mock import MockNebius
 from detective.probe import Probe
 from detective.store import Store
@@ -26,6 +27,7 @@ store = Store(look_db)
 # A real key always wins. The mock only fills in while there is none.
 mocking = not ai.connected() and os.environ.get("NEBIUS_MOCK") == "on"
 brain = MockNebius() if mocking else ai.Nebius()
+live = Live(look_db, look_redis, probe)
 detective = Investigator(Tools(look_db, look_redis, probe), Operator(fix_db, fix_redis), store, brain)
 
 
@@ -48,7 +50,7 @@ app = FastAPI(title="Prime Suspect", lifespan=lifespan)
 
 class Decision(BaseModel):
     cause: str = Field(min_length=3, max_length=200)
-    fix: Literal["restore_worker_queue", "clear_firework_cache"]
+    fix: Literal[tuple(FIXES)]
     proof: list[str] = Field(min_length=1)
 
 
@@ -65,6 +67,7 @@ async def overview():
         "show_is_healthy": probe.healthy_since is not None,
         "connected": {"nebius": ai.connected(), "tavily": search.connected(), "mock": mocking},
         "max_ai_calls": MAX_AI_CALLS,
+        "live": await live.read(),
         "cases": await store.recent_cases(),
         "saved_checks": await store.saved_checks(),
         "fixes": FIXES,
@@ -75,7 +78,7 @@ async def overview():
 @app.post("/api/detective/cases/{case_id}/approve", status_code=202)
 async def approve(case_id: int):
     waiting_case(case_id, "awaiting_approval")
-    detective.approve()
+    await detective.approve()
 
 
 @app.post("/api/detective/cases/{case_id}/decide", status_code=202)
@@ -83,13 +86,13 @@ async def decide(case_id: int, decision: Decision):
     case = waiting_case(case_id, "not_sure", "needs_person")
     if not set(decision.proof) <= set(facts_of(case["results"])):
         raise HTTPException(422, "Choose proof from the facts that were checked.")
-    detective.decide(decision.cause, decision.fix, decision.proof)
+    await detective.decide(decision.cause, decision.fix, decision.proof)
 
 
 @app.post("/api/detective/cases/{case_id}/look-again", status_code=202)
 async def look_again(case_id: int):
     waiting_case(case_id)
-    detective.look_again()
+    await detective.look_again()
 
 
 @app.post("/api/detective/forget", status_code=202)

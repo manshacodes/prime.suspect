@@ -5,7 +5,7 @@
    All of its facts must match. If one does not, the old answer is refused.
 3. Only then is the AI called, with a hard limit on calls.
 4. Code, not the AI, decides whether a verdict is good enough to show.
-5. A person approves. The fix must bring a real test wish through.
+5. A person approves. The fix must bring a real test call through.
 6. The facts that proved the cause and then flipped become the new saved check.
 """
 
@@ -18,7 +18,7 @@ from detective.checks import CHECKS, FACTS, Tools, facts_of, run_check
 from detective.fixes import FIXES, Operator
 from detective.store import Store
 
-SYMPTOM = "New wishes are not being saved"
+SYMPTOM = "Calls are not connecting"
 MAX_AI_CALLS = 5
 FIRST_LOOK = ["app_logs", "recent_releases", "send_path"]
 WAITING = {"awaiting_approval", "not_sure", "needs_person"}
@@ -106,7 +106,7 @@ class Investigator:
             try:
                 if self.case is None and self.tools.probe.alarm:
                     self.case = await self.store.open_case(SYMPTOM)
-                    await self.note("alarm", "Test wishes stopped arriving in the database.")
+                    await self.note("alarm", "Test calls stopped connecting.")
                     self._start(self.investigate())
                 elif self.case and self.case["state"] in WAITING and self.tools.probe.healthy_for() > 8:
                     await self.note("closed", "The show recovered without a fix from here.")
@@ -242,7 +242,7 @@ class Investigator:
                             await self.check(settle)
                             continue
 
-                todo = [n for n in turn["next_checks"] if n not in case["results"]][:3]
+                todo = [n for n in turn["next_checks"] if n not in case["results"]][:4]
                 asked_for.update(turn["next_checks"])
                 if todo:
                     await self.check(*todo)
@@ -264,20 +264,23 @@ class Investigator:
         await self.check(*(n for n in CHECKS if n not in self.case["results"]))
 
     # -- step 5: a person decides -------------------------------------------
-    def approve(self) -> None:
-        self.case["state"] = "fixing"
+    # Each of these saves the new state before the button's request returns, so the
+    # screen can never show the old state and invite a second click.
+    async def approve(self) -> None:
+        await self.state("fixing")
         self._start(self.fix_and_verify())
 
-    def decide(self, cause: str, fix: str, proof: list[str]) -> None:
+    async def decide(self, cause: str, fix: str, proof: list[str]) -> None:
         self.case["route"] = "person"
         self.case["verdict"] = {"cause": cause, "fix": fix, "proof": proof}
-        self.approve()
+        await self.approve()
 
-    def look_again(self) -> None:
+    async def look_again(self) -> None:
         self.case |= {
             "state": "investigating", "results": {}, "suspects": [], "missing": [],
             "sceptic": None, "search": None, "verdict": None, "saved_tried": [], "clues": [],
         }
+        await self.store.save_case(self.case)
         self._start(self.investigate())
 
     async def fix_and_verify(self) -> None:
@@ -286,14 +289,14 @@ class Investigator:
         await self.operator.apply(verdict["fix"])
         await self.state("verifying")
         if await self.tools.probe.confirm_recovery():
-            await self.note("recovered", "A new test wish reached the database. The show is back.")
+            await self.note("recovered", "A new test call connected. The lines are back.")
             await self.save_answer()
             await self.state("resolved")
             self.case = None
             return
         case["failed_fixes"].append(verdict["fix"])
         case["verdict"] = None
-        await self.note("problem", "The fix ran, but wishes are still not being saved. The case is open again.")
+        await self.note("problem", "The fix ran, but calls are still not connecting. The case is open again.")
         if saved_id := verdict.get("saved_check"):
             await self.store.retire(saved_id)
             await self.note("problem", f"Saved check {saved_id} is retired because its fix did not work.")

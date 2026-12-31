@@ -1,0 +1,9 @@
+/* The globe, and the menu over the New Year city. */
+.globe, .globe canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.globe { touch-action: pan-y; cursor: grab; } .globe:active { cursor: grabbing; } .globe.on-city { cursor: pointer; }
+.near { position: absolute; translate: -50% -2.6rem; pointer-events: none; padding: 0.3rem 0.8rem; border-radius: 2rem; background: #fff; color: #1b1033; font: 600 0.95rem "Archivo Variable", sans-serif; white-space: nowrap; }
+
+.masthead.festive { position: absolute; inset: 0 0 auto; z-index: 10; background: none; pointer-events: none; padding-block: 1.1rem; color: #f6f1e8; }
+.festive a { color: #f6f1e8; } .festive .title { all: unset; pointer-events: auto; cursor: pointer; margin-right: auto; font: 600 1.25rem/1 "Archivo Variable", sans-serif; }
+.festive .plain { font: 500 1rem "Archivo Variable", sans-serif; padding: 0.5rem 1rem; border-radius: 2rem; transition: background 0.2s; } .festive .plain:hover { background: #ffffff26; }
+@media (max-width: 700px) { .festive .title { flex: 1 0 100%; margin: 0; } .festive .plain { padding: 0.4rem 0.7rem; } }

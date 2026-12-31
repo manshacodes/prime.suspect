@@ -56,11 +56,11 @@ def logs(*messages):
 
 
 def test_search_sends_only_the_public_error():
-    line = "could not queue wish from asha@example.com: command not allowed when used memory > 'maxmemory'."
+    line = "could not queue call from asha@example.com: command not allowed when used memory > 'maxmemory'."
     assert public_error(logs(line)) == (
         "Redis OOM command not allowed when used memory > 'maxmemory' noeviction"
     )
 
 
 def test_unknown_or_private_text_is_never_searched():
-    assert public_error(logs("wish 'marry me, Asha' failed for user 42")) is None
+    assert public_error(logs("call 'marry me, Asha' failed for user 42")) is None

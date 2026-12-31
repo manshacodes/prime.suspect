@@ -1,98 +1,106 @@
 import { useState } from "react";
 import { type Judge, post, useAction, usePoll } from "./api";
-import pin from "./art/pin.webp";
-import { Lines } from "./Lines";
+import wall from "./art/newsprint.webp";
+import { CutOut, Marker, Row, Stamp } from "./print";
 import { ART } from "./looks";
-import "./wall.css";
+import { link } from "./Masthead";
+import "./judge.css";
 
 const FAULTS = [
-  { id: "redis_full", label: "Fill up Redis memory", picture: ART.memory, found: /memory/ },
-  { id: "wrong_queue", label: "Send the worker to the wrong queue", picture: ART.worker, found: /queue/ },
-  { id: "surprise", label: "Surprise everyone, even me", picture: ART.unknown, found: /^$/ },
+  { id: "redis_full", label: "Fill up Redis memory", about: "Redis holds each new call for a moment. Full, it takes no more.", picture: ART.memory },
+  { id: "wrong_queue", label: "Send the worker to the wrong queue", about: "The worker is fine. It just waits where nothing arrives.", picture: ART.worker },
+  { id: "db_connections", label: "Use up the database connections", about: "Sixty big screens grab every line to the database.", picture: ART.database },
+  { id: "stuck_call", label: "Jam the queue with a broken call", about: "One call nobody can read holds up everyone behind it.", picture: ART.letter },
+  { id: "surprise", label: "Surprise everyone, even me", about: "One of the four, picked at random. You won't know either.", picture: ART.unknown },
 ];
+const FAKES = [["none", "No fake clue"], ["clock", "Blame the clock"], ["database", "Blame the database"], ["worker", "Say the worker crashed"]];
 
 export function JudgePage() {
   const { data, offline, refresh } = usePoll<Judge>("/api/judge");
   const [hide, setHide] = useState(false);
   const [fake, setFake] = useState("none");
+  const [read, setRead] = useState<string | null>(null); // the opened envelope that was put away
   const { run, error, busy } = useAction(refresh);
   if (!data) return <main>{offline ? "The judge service is not reachable." : "Loading…"}</main>;
 
   const breakIt = (fault: string) => run(() => post("/api/judge/break", { fault, hide_clues: hide, fake_clue: fake }));
   const locked = busy || (data.broken && !data.revealed);
-
   const secret = !!data.seal && !data.revealed;
 
   return (
-    <main className="judge wall">
-      <div className="lamp" />
-      <section className="card">
-        <img className="pin" src={pin} alt="" />
-        <Lines text={["Break", "the show."]} />
-        <p>Choose any extra trick first, then pick a fault while the engineer looks away. They all make wishes stop. Only this page knows which one you chose.</p>
-        <label>
-          Frame someone innocent with a fake log line
-          <select value={fake} onChange={(e) => setFake(e.target.value)}>
-            <option value="none">No fake clue</option>
-            <option value="clock">Blame the clock</option>
-            <option value="database">Blame the database</option>
-            <option value="worker">Say the worker crashed</option>
-          </select>
-        </label>
-        <label className="tick">
-          <input type="checkbox" checked={hide} onChange={(e) => setHide(e.target.checked)} />
-          Hide the best clues, so there is not enough proof
-        </label>
+    <main className="judge">
+      <img className="behind" src={wall} alt="" />
+      <section className="brief paper-1">
+        <Row left="For the judge only" right="Look away, engineer" />
+        <h1>Break this website.</h1>
+        <p>Every choice causes the same trouble: new calls stop connecting. Only this page knows which one you picked.</p>
+
+        <fieldset disabled={locked}>
+          <legend><b>1</b> Set a trap, if you like</legend>
+          <div className="chips" role="radiogroup" aria-label="Frame someone innocent with a fake log line">
+            {FAKES.map(([id, label]) => (
+              <label key={id}><input type="radio" name="fake" value={id} checked={fake === id} onChange={() => setFake(id)} /><span>{label}</span></label>
+            ))}
+          </div>
+          <label className="tick">
+            <input type="checkbox" checked={hide} onChange={(e) => setHide(e.target.checked)} />
+            Hide the best clues, so there is not enough proof
+          </label>
+        </fieldset>
+        <p className="step"><b>2</b> {secret ? "Done. Your choice is sealed." : "Pick what to break"}</p>
+        <p className="step"><b>3</b> {secret ? <a href={link("/room")}>Watch the control room</a> : "Watch the control room"}</p>
         {error && <p role="alert" className="alert">{error}</p>}
-        {locked && !busy && <p className="now">The show is broken. Open the envelope or reset to go again.</p>}
         <div className="row">
+          <button disabled={busy} onClick={() => run(() => post("/api/judge/reset"))}>Reset the show to 10 minutes before midnight</button>
           <button disabled={busy} onClick={() => run(() => post("/api/judge/clues", { hidden: !data.clues_hidden }))}>
             {data.clues_hidden ? "Give the clues back" : "Hide the best clues"}
-          </button>
-          <button disabled={busy} onClick={() => run(() => post("/api/judge/reset"))}>
-            Reset the show to 10 minutes before midnight
           </button>
         </div>
       </section>
 
-      <div className="table">
-        {/* While the envelope is sealed the photos lie face down, so nobody can read the choice off the screen. */}
-        <ul className={`prints ${secret ? "down" : ""}`}>
-          {FAULTS.map((f) => (
-            <li key={f.id} className={data.revealed && f.found.test(data.revealed.label) ? "guilty" : ""}>
-              <img className="pin" src={pin} alt="" />
-              <button disabled={locked} onClick={() => breakIt(f.id)}>
-                <span className="front">
-                  <span className="print"><img src={f.picture} alt="" /></span>
-                  <span className="name">{f.label}</span>
-                  <svg className="marker" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-                    <path pathLength="1" vectorEffect="non-scaling-stroke" d="M56 5C24 3 5 22 6 44S30 80 55 78 97 58 94 36 72 6 42 9" />
-                  </svg>
-                </span>
-                <span className="back" aria-hidden>?</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+      {/* While the envelope is sealed the pages lie face down, so nobody can read the choice off the screen. */}
+      <ul className={`choices ${secret ? "down" : ""} ${data.revealed && data.seal !== read ? "told" : ""}`}>
+        {FAULTS.map((f, i) => (
+          <li key={f.id} className={data.revealed?.fault === f.id && data.seal !== read ? "guilty" : ""}>
+            <button disabled={locked} onClick={() => breakIt(f.id)} aria-label={f.label}>
+              <span className="front">
+                <span className="shot"><img src={f.picture} alt="" /></span>
+                <strong>{f.label}</strong>
+                <span className="about">{f.about}</span>
+                <CutOut text={i === 4 ? "?" : String(i + 1)} label="" />
+                <Marker />
+              </span>
+              <span className="back" aria-hidden><CutOut text="?" label="" /></span>
+            </button>
+          </li>
+        ))}
+      </ul>
 
-        {data.seal && (
-          <section className={`envelope ${secret ? "" : "open"}`} key={data.seal}>
-            <h2>Sealed envelope</h2>
-            {data.revealed ? (
-              <div className="letter">
-                <strong>{data.revealed.label}</strong>
-                {data.revealed.fake_clue && <p>Planted clue: <q>{data.revealed.fake_clue}</q></p>}
-                <small>To check it yourself, take the SHA-256 of this exact text:</small>
-                <code>{data.revealed.text}</code>
-              </div>
-            ) : (
+      {data.seal && data.seal !== read && (
+        <section className={`envelope ${secret ? "" : "open"}`} key={data.seal + secret}>
+          {data.revealed ? (
+            <>
+              <Row left="The judge's choice" right="Opened" />
+              <h2>{data.revealed.label}</h2>
+              {data.revealed.fake_clue && <p>Planted clue: <q>{data.revealed.fake_clue}</q></p>}
+              <button className="main" onClick={() => setRead(data.seal)}>Break something else</button>
+              <details>
+                <summary>Check that it was never changed</summary>
+                <p>Take the SHA-256 of this exact text. It gives the code that was shown before the investigation.</p>
+                <code>{data.revealed.text}</code><code>{data.seal}</code>
+              </details>
+            </>
+          ) : (
+            <>
+              <Stamp text="Sealed" />
+              <h2>Your choice is in here</h2>
+              <p>Open it after the verdict, to see if Prime Suspect got it right.</p>
               <button className="main" disabled={busy} onClick={() => run(() => post("/api/judge/reveal"))}>Open the envelope</button>
-            )}
-            <small>This code was made from your choice before the investigation. It cannot be changed afterwards.</small>
-            <code>{data.seal}</code>
-          </section>
-        )}
-      </div>
+              <details><summary>Proof that it can't be swapped</summary><p>This code was made from your choice before the investigation.</p><code>{data.seal}</code></details>
+            </>
+          )}
+        </section>
+      )}
     </main>
   );
 }
