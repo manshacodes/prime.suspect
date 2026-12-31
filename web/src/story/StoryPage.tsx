@@ -12,6 +12,8 @@ import "../judge.css";
 import { ART } from "../looks";
 import { link, SAMPLE } from "../Masthead";
 import { CutOut, Marker } from "../print";
+import { Copycat, refusedIn } from "../moments/Copycat";
+import { Stopped } from "../moments/Stopped";
 import { clockOf, NewYear, warmUp } from "../newyear/NewYear";
 import { RoomPage } from "../RoomPage";
 import { usePhone } from "./Phone";
@@ -25,7 +27,7 @@ const FAULTS = [
   { id: "stuck_call", label: "Jam the line", about: "One broken call blocks everyone behind it.", picture: ART.letter, fix: "set_broken_call_aside" },
   { id: "surprise", label: "Surprise me", about: "One of these four. Even you won't know which.", picture: ART.unknown, fix: "" },
 ];
-type Step = "start" | "call" | "break" | "outage" | "room" | "case" | "solved" | "next";
+type Step = "start" | "call" | "break" | "outage" | "calls-stopped" | "room" | "old-fix" | "case" | "solved" | "next";
 type Round = { fault: string; before: number; framed: boolean };
 const FINISHED = ["resolved", "closed"];
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -73,16 +75,16 @@ export function StoryPage() {
 
   // Some faults need a second to bite. If this call still slipped through, dial again until one gets stuck.
   useEffect(() => { if (step === "outage" && phone.connected) phone.call(); }, [step, phone.connected]);
-  // The alarm turns the page by itself, once the stuck call has been seen.
+  // The alarm turns the page by itself, once the city has gone dark.
   useEffect(() => {
     if (step !== "outage" || !c) return;
-    const timer = setTimeout(() => go("room"), 4200);
+    const timer = setTimeout(() => go("calls-stopped"), 4200);
     return () => clearTimeout(timer);
   }, [step, c?.id]);
 
   if (!all || !judge.data) return <main className="tale"><p className="hold">{detective.offline || judge.offline ? "The app is not reachable. Is it still starting?" : ""}</p></main>;
 
-  if (step === "room") return <div className="tale-room"><RoomPage onOpen={() => go("case")} /></div>;
+  if (step === "room") return <div className="tale-room"><RoomPage onOpen={() => go(refusedIn(c) ? "old-fix" : "case")} /></div>;
 
   const told = judge.data.revealed;
   const chosen = FAULTS.find((f) => f.id === told?.fault);
@@ -90,7 +92,7 @@ export function StoryPage() {
 
   return (
     <main className={`tale ${step} ${["call", "outage"].includes(step) || (step === "solved" && !told) ? "tonight" : ""}`}>
-      {step !== "case" && <img className="behind" src={wall} alt="" />}
+      {!["calls-stopped", "old-fix", "case"].includes(step) && <img className="behind" src={wall} alt="" />}
       <header>
         {step !== "start" && <strong>Prime Suspect</strong>}
         {SAMPLE && <span>Preview with recorded cases</span>}
@@ -148,9 +150,10 @@ export function StoryPage() {
 
       {step === "outage" && (
         <NewYear state={phone.stuck || c ? "broken" : "calling"} clock={clock}
-          say={c ? <>Nobody asked for help.<br />Prime Suspect was already watching.</> : undefined}
-          note={c ? "Its own test calls failed too. This is what the engineer on call sees..." : phone.stuck ? "The alarm goes off in a few seconds." : undefined} />
+          note={phone.stuck || c ? "Every call goes through one small website, and it just broke." : undefined} />
       )}
+      {step === "calls-stopped" && <Stopped clock={clock} waiting={all.live?.queue?.waiting ?? null} onNext={() => go("room")} />}
+      {step === "old-fix" && c && <Copycat c={c} all={all} onNext={() => go("case")} />}
 
       {step === "case" && c && <CaseStep key={c.id} c={c} all={all} busy={busy} approve={() => run(() => post(`/api/detective/cases/${c.id}/approve`))} onFixed={() => go("solved")} />}
 
